@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lecteur de tablatures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Work+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Work+Sans:wght@400;500;600&family=Alfa+Slab+One&family=Bitter:ital,wght@0,300;0,400;0,600;1,300&family=Courier+Prime:wght@700&family=Oswald:wght@400;500;600&display=swap">
 <style>
 /* VOICE everyday learning tool for a harmonica kit, warm and clear
    IDEA a practice stand: the harp lit up hole by hole, the tab rolling past a fixed reading line
@@ -16,6 +16,101 @@
 :root{color-scheme:light dark;--bg:light-dark(#f2ece2,#0f1828);--card:light-dark(#ffffff,#1c2a42);--ink:light-dark(#17243a,#f2ece2);--mut:light-dark(#4a5363,#c9c1b4);--line:light-dark(#ddd3c4,#2c3d5a);--panel:light-dark(#ffffff,#1c2a42);--stage:#17243a;--stage2:#22324d;--blow:#2f5fd0;--draw:#ad4a1f;--blowL:light-dark(#e6edfb,#1c2f57);--drawL:light-dark(#f8e6dc,#45261b);--acc:light-dark(#17243a,#f2ece2);--twine:#d8b98a;--blowT:light-dark(#2f5fd0,#8aaeff);--drawT:light-dark(#ad4a1f,#f29b70)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+
+.cbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:8px max(4vw,16px);background:#0e1626;color:#f2ece2;border-bottom:1px solid #2c3d5a}
+.cb{font:500 15px Oswald,"Work Sans",sans-serif;letter-spacing:.04em;background:#22324d;color:#f2ece2;border:1px solid #3a4d6e;border-radius:22px;min-height:42px;min-width:42px;padding:0 14px;display:inline-flex;gap:8px;align-items:center;justify-content:center;cursor:pointer}
+.cb:focus-visible{outline:3px solid #8aaeff;outline-offset:2px}
+.cbar .brand{font:400 18px "Alfa Slab One",serif;letter-spacing:.01em}
+.gprog{margin-left:auto;display:flex;align-items:center;gap:10px;font:400 14px "Work Sans",sans-serif;color:#c9c1b4}
+.gprog i,.course .sb{display:block;width:clamp(80px,16vw,180px);height:8px;border-radius:5px;background:#2c3d5a;overflow:hidden}
+.gprog b,.course .sb b{display:block;height:100%;background:#e0a526;border-radius:5px;transition:width .4s}
+.pn{display:flex;gap:6px}
+@media(max-width:600px){.cbar .brand{display:none}.gprog{margin-left:0;order:3;width:100%}.gprog i{flex:1}.pn{margin-left:auto}}
+.course{position:fixed;inset:0;z-index:80;background:#0008}
+#lecteur{scroll-margin-top:58px}
+.course[hidden]{display:none}
+.course nav{position:absolute;left:0;top:0;bottom:0;width:min(420px,92vw);background:#f2ece2;color:#17243a;overflow:auto;padding:16px 18px 30px;box-shadow:4px 0 24px #0005}
+.chd{display:flex;justify-content:space-between;align-items:center;font:400 22px "Alfa Slab One",serif}
+.chd .cb{background:#17243a}
+.cnote{font-size:13.5px;color:#4a5363;margin:6px 0 10px}
+.course h3{display:flex;justify-content:space-between;gap:8px;font:600 14px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;margin:18px 0 6px}
+.course h3 small{font:500 13px "Work Sans",sans-serif;letter-spacing:0;color:#4a5363}
+.course .sb{width:100%;background:#ddd3c4}
+.course ol{list-style:none;margin:8px 0 0;padding:0}
+.course li button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:7px 8px;min-height:44px;font:400 15px "Work Sans",sans-serif;color:#17243a;cursor:pointer}
+.course li button:hover{background:#e8dfd0}
+.course li button[aria-current]{background:#17243a;color:#f2ece2}
+.course .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #b4a58c;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.course .ck.on{background:#3c8a3a;border-color:#3c8a3a}
+.course .ck.half{background:linear-gradient(90deg,#e0a526 50%,transparent 50%);border-color:#e0a526}
+.course li button[aria-current] .ck{border-color:#f2ece2}
+body.noscroll{overflow:hidden}
+/* ---------- Fiche en pleine page (style du PDF du kit) ---------- */
+.fp{--fnavy:light-dark(#17243a,#f2ece2);--for:light-dark(#b4532a,#e58a5e);--fsable:light-dark(#d8b98a,#7a6340);--fpill:light-dark(#efe1c6,#2c3a52);--fbleu:light-dark(#2350c8,#8aaeff);--fcreme:light-dark(#fbf4e6,#1f2a3d);--fpap:light-dark(#f2ece2,#111a2b);--fcard:light-dark(#fff,#1c2a42);--fline:light-dark(#e3dccf,#2c3d5a);--fink:light-dark(#2a2a2a,#e8e1d6);--fmut:light-dark(#5d5a52,#b9b2a6);
+ background:var(--fpap);color:var(--fink);font:300 16px/1.55 Bitter,Georgia,serif;padding:clamp(20px,3.4vw,44px) max(4vw,16px)}
+.fp[hidden]{display:none}
+.fp .in{max-width:1040px;margin:0 auto}
+.fp .ftop{display:flex;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;font:500 12px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-bottom:1.5px solid var(--fnavy);padding-bottom:9px}
+.fp .ftop .l{color:var(--for)}.fp .ftop .r{color:var(--fnavy)}
+.fp .fhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:18px}
+.fp .kick{font:500 12.5px Oswald,sans-serif;letter-spacing:.12em;color:var(--for);text-transform:uppercase}
+.fp h1{font:400 clamp(32px,5.5vw,50px)/1.05 "Alfa Slab One",Georgia,serif;color:var(--fnavy);margin:4px 0 8px}
+.fp .obj{margin:0 0 10px;font-size:17px}
+.fp b,.fp strong{font-weight:600}
+.fp .pills span{display:inline-block;background:var(--fpill);border-radius:12px;padding:3px 12px;font:500 12.5px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--fnavy);margin:0 6px 6px 0}
+.fp .pic{width:clamp(120px,24vw,230px)}.fp .pic img{width:100%;display:block;border:5px solid #fff;box-shadow:0 2px 8px #0003;transform:rotate(1.2deg)}
+.fp h2{font:600 15px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--fnavy);margin:22px 0 8px}
+.fp h3{font:600 14px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--fnavy);margin:0 0 6px}
+.fp p{margin:0 0 9px}
+.fp .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:26px}
+.fp .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fp .steps div{background:var(--fcard);border:1px solid var(--fline);padding:12px 14px 12px 52px;position:relative}
+.fp .steps i{position:absolute;left:14px;top:6px;font:400 30px "Alfa Slab One",serif;color:var(--for);font-style:normal}
+.fp .box{background:var(--fcreme);border:1px solid var(--fsable);padding:12px 16px;margin-top:14px}
+.fp .box h2,.fp .box h3{margin-top:0}
+.fp .side>div{background:var(--fcard);border:1px solid var(--fline);padding:14px 16px;margin-bottom:14px}
+.fp .side>div h2{margin-top:0}
+.fp .side .trap{border-top:3px solid var(--for)}.fp .side .trap h2{color:var(--for)}
+.fp .side .prac{background:var(--fcreme);border-color:var(--fsable)}
+.fp .fig{display:grid;grid-template-columns:minmax(3.4em,max-content) minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px dashed var(--fline)}
+.fp .fig:last-child{border:0}.fp .fig b{font:400 20px/1.1 "Alfa Slab One",serif;color:var(--for);white-space:nowrap}
+.fp .err p{padding-left:24px;position:relative}.fp .err p:before{content:"✕";position:absolute;left:0;color:var(--for);font-weight:600}
+.fp .lv{background:var(--fcreme);border:1px solid var(--fsable);padding:4px 16px}
+.fp .lv>div{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--fsable);align-items:start}
+.fp .lv>div:last-child{border:0}
+.fp .lv .n{font:500 12.5px Oswald,sans-serif;letter-spacing:.12em;color:var(--fbleu);text-transform:uppercase;padding-top:3px}
+.fp .ok2{color:var(--fmut);font-size:14px;margin-top:3px}.fp .ok2:before{content:"✓ ";color:#3c9a3a}
+.fp .go{font:500 14px Oswald,sans-serif;letter-spacing:.06em;background:#17243a;color:#fff;border:1px solid #f2ece255;border-radius:22px;padding:0 16px;min-height:44px;cursor:pointer;white-space:nowrap}
+.fp .go.t{background:transparent;color:var(--fnavy);border-color:var(--fsable)}
+.fp .go:focus-visible{outline:3px solid var(--fbleu);outline-offset:2px}
+.fp .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
+.fp .card{background:var(--fcard);border-top:3px solid var(--for);padding:14px 16px}
+.fp .card h2{margin:0 0 8px;color:var(--for)}
+.fp .card.e{background:var(--fcreme);border-top-color:var(--fsable)}
+.fp .ids{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.fp .ids div{background:var(--fcard);border-top:3px solid var(--fbleu);padding:10px 12px;font-size:15px;line-height:1.4}
+.fp .ids i{display:block;font:500 12px Oswald,sans-serif;font-style:normal;letter-spacing:.12em;color:var(--fbleu);text-transform:uppercase;margin-bottom:4px}
+.fp .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.fp table{width:100%;border-collapse:collapse;background:var(--fcard);border:1px solid var(--fnavy);font-size:15px}
+.fp td,.fp th{padding:8px 12px;border-bottom:1px solid var(--fline);vertical-align:top;text-align:left}
+.fp th{font:500 12px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--fbleu)}
+.fp td.k{width:8.5em;font-style:italic;color:var(--fmut)}
+.fp .tk{font:700 1.02em "Courier Prime",monospace;color:var(--fbleu)}.fp .tk.a{color:var(--for)}
+.fp .tab{font:700 17px "Courier Prime",monospace;word-spacing:.3em;line-height:1.7}
+.fp .tab .d{color:var(--for)}.fp .tab .b{color:var(--fbleu)}.fp .tab .s{color:var(--fmut)}
+.fp ul{margin:0;padding:0;list-style:none}.fp li{padding-left:20px;position:relative;margin-bottom:7px}
+.fp li:before{content:"✦";position:absolute;left:0;color:var(--for);font-size:13px;top:2px}
+.fp .faq{columns:2;column-gap:28px}.fp .qa{break-inside:avoid;margin-bottom:12px}.fp .qa b{display:block;color:var(--fnavy)}
+.fp .ffoot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1.5px solid var(--fnavy);margin-top:26px;padding-top:12px;font-size:15px;align-items:center}
+.fp .ffoot .n{font:500 12.5px Oswald,sans-serif;letter-spacing:.12em;color:var(--fbleu);text-transform:uppercase}
+.fp .ffoot a{color:inherit}
+.fp .ear{display:flex;gap:12px;align-items:center}
+.fp .legend2{font-size:13.5px;color:var(--fmut);margin-top:6px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.fp .lvhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.fp .lvhead h2{margin-bottom:4px}
+.lect{font:500 12.5px Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d8b98a;margin:0 0 6px}
+@media(max-width:760px){.fp .grid,.fp .cols,.fp .two{grid-template-columns:minmax(0,1fr)}.fp .faq{columns:1}.fp .steps{grid-template-columns:minmax(0,1fr)}.fp .fhead{grid-template-columns:minmax(0,1fr)}.fp .pic{width:min(220px,60%)}.fp .lv>div{grid-template-columns:minmax(0,1fr)}}
+
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
@@ -180,6 +275,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
  body{padding-bottom:118px}
  .mbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--stage);color:#f2ece2;padding:6px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.25)}
  body.textonly .mbar{display:none}body.textonly{padding-bottom:0}
+ body.fpread:not(.playing) .mbar{display:none}
  .mharp{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:6px}
  .mharp i{font:700 11px "Work Sans",sans-serif;font-style:normal;text-align:center;padding:3px 0;border-radius:4px;background:#0b1322;color:#8d97a8;border:1px solid #2c3d5a}
  .mharp i.b{background:#1f63b8;color:#fff;border-color:#fff}.mharp i.d{background:#b4501f;color:#fff;border-color:#fff}
@@ -235,10 +331,14 @@ details.acc[open] .chev{transform:rotate(225deg) translate(-2px,-2px)}
 </head>
 <body>
 <div class="gate" id="gate" hidden></div>
-<header class="band stage">
+<div class="cbar"><button type="button" class="cb" id="menuBtn" aria-expanded="false" aria-controls="course"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Programme</button><span class="brand">Kit harmonica</span><span class="gprog"><span id="gTxt"></span><i><b id="gBar"></b></i></span><span class="pn"><button type="button" class="cb" id="prevF" aria-label="Fiche précédente">‹</button><button type="button" class="cb" id="nextF" aria-label="Fiche suivante">›</button></span></div>
+<div class="course" id="course" hidden><nav aria-label="Programme du kit"><div class="chd"><b>Ton programme</b><button type="button" class="cb" id="courseX" aria-label="Fermer">✕</button></div><p class="cnote">Une fiche est cochée quand tu as réussi ses niveaux, ou quand tu la marques terminée en bas de page. Ta progression reste sur cet appareil.</p><div id="courseList"></div></nav></div>
+<article class="fp" id="fp1" hidden aria-label="Fiche"></article>
+<header class="band stage" id="lecteur">
 <div class="wrap">
 <div class="top">
 <div>
+<p class="lect" id="lectLbl" hidden>♪ Le lecteur · joue les exercices de la fiche</p>
 <h1 id="title">Oh! Susanna</h1>
 <p class="meta" id="meta">Stephen Foster, 1848, domaine public</p>
 </div>
@@ -282,6 +382,7 @@ details.acc[open] .chev{transform:rotate(225deg) translate(-2px,-2px)}
 <div class="wrap"><p class="hint" id="loopHint">Compte avec la ligne du haut (1 et 2 et…) : la longueur de chaque case est la durée de la note. Touche un numéro de mesure, puis un second, pour boucler un passage. Touche une note pour repartir de là.</p></div>
 </section>
 
+<section class="fp" id="fp2" hidden aria-label="En profondeur"></section>
 <section class="band tools" aria-label="Outils">
 <div class="wrap">
 <p class="tlab">Outils</p>
@@ -982,7 +1083,7 @@ function play(){
  countUntil=T-lead;
  const cur={t0:countUntil,start};passes=[cur];stopAt=null;
  sch={ra,rb,cur,idx:firstIdx(start),cl:first,pass:0};
- playing=true;setIco();tick();timer=setInterval(tick,25);loop();markDay();
+ playing=true;document.body.classList.add("playing");setIco();tick();timer=setInterval(tick,25);loop();markDay();
 }
 function tick(){
  const k=spb(),hz=ctx.currentTime+.18,s=sch;
@@ -1010,7 +1111,7 @@ function loop(){
  raf=requestAnimationFrame(step);
 }
 function pause(){
- SMP.want=false;playing=false;clearInterval(timer);cancelAnimationFrame(raf);
+ SMP.want=false;playing=false;document.body.classList.remove("playing");clearInterval(timer);cancelAnimationFrame(raf);
  if(ctx){const n=ctx.currentTime;voices.forEach(v=>{v.g.gain.cancelScheduledValues(n);v.g.gain.setTargetAtTime(0,n,.015);v.nodes.forEach(x=>{try{x.stop(n+.08)}catch(e){}})});voices.clear()}
  setIco();
 }
@@ -1045,7 +1146,7 @@ function fromHash(){
  const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^(.*?)(?:-(\d{2,3}))?$/);
  let s=findSong(h),t=null;
  if(!s&&m[2]){s=findSong(m[1]);if(s)t=Math.max(40,Math.min(150,+m[2]))}
- load(s?s.id:SONGS[0].id,t);
+ load(s?s.id:SONGS[0].id,t);fpAfter();
 }
 /* page « En profondeur » de la fiche (profondeur.js) */
 function renderDeep(s){
@@ -1058,6 +1159,7 @@ function renderDeep(s){
 }
 /* contenu de la fiche liée, sous le lecteur */
 function renderFiche(s){
+ if(renderFP(s)){for(const id of ["ficheAcc","deepAcc"]){$(id).hidden=true;$(id).open=false}courseUI();return}
  const el=$("ficheTxt"),box=$("ficheAcc"),d=!s.custom&&!s.F.rep&&(window.KIT||{})[s.F.n];
  if(!d){box.hidden=true;box.open=false;el.innerHTML="";renderDeep(s);return}
  box.hidden=false;$("ficheSum").textContent=`${s.fiche} · ${s.F.t}`;
@@ -1067,7 +1169,7 @@ function renderFiche(s){
 function setTempo(v){tempo=+v;$("tempo").value=tempo;$("tempoOut").textContent=`${tempo} % · ${Math.round(song.bpm*tempo/100)}`;document.querySelectorAll(".mtempo [data-t]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.t===tempo))}
 
 $("fiche").innerHTML=STEPS.map((st,k)=>`<optgroup label="Étape ${k+1} · ${esc(st)}">${FICHES.filter(F=>stepOf(F)===k).map(F=>`<option value="${F.key}">${F.rep?"":String(F.n).padStart(2,"0")+" · "}${esc(F.t)} (${F.nav.length})</option>`).join("")}</optgroup>`).join("");
-$("fiche").onchange=e=>{location.hash=e.target.value};
+$("fiche").onchange=e=>{fpJump=true;location.hash=e.target.value};
 $("tunes").addEventListener("click",e=>{const b=e.target.closest("button");if(b)location.hash=b.dataset.id});
 /* exemple sonore d'un rythme, joué seul avec le clic sur chaque temps */
 let demoEnd=0;
@@ -1331,10 +1433,114 @@ function progUI(){
  document.querySelectorAll("#tunes [data-id]").forEach(b=>b.classList.toggle("done",!!DONE[b.dataset.id]));
 }
 function setDone(id,v){if(v)DONE[id]=Date.now();else delete DONE[id];store.set("harpDone",DONE);markDay();
- const b=$("doneBtn");if(b&&song.id===id){b.setAttribute("aria-pressed",v);b.textContent=v?"✓ Réussi":"Je l'ai réussi"}progUI()}
+ const b=$("doneBtn");if(b&&song.id===id){b.setAttribute("aria-pressed",v);b.textContent=v?"✓ Réussi":"Je l'ai réussi"}fpCur=null;renderFP(song);progUI();courseUI()}
 const scorable=s=>s.ev.some(e=>e.notes&&!e.rest);
 function actsHTML(s){if(s.custom)return "";
  return `<span class="rh acts"><button class="ib" id="doneBtn" aria-pressed="${!!DONE[s.id]}">${DONE[s.id]?"✓ Réussi":"Je l'ai réussi"}</button>${scorable(s)?`<button class="ib" id="chBtn">🎤 Défi : le lecteur t'écoute</button>`:""}<span id="chMsg" aria-live="polite"></span></span>`}
+/* ---------- Fiche en pleine page, lecteur intégré dessous (style du PDF) ---------- */
+const HARPSVG=`<svg viewBox="0 0 240 90" role="img" aria-label="Harmonica diatonique 10 trous" style="width:100%;max-width:230px"><defs><linearGradient id="fpc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1ec"/><stop offset=".5" stop-color="#9a958e"/><stop offset="1" stop-color="#d9d5cf"/></linearGradient></defs><ellipse cx="120" cy="84" rx="110" ry="5" fill="#0003"/><rect x="6" y="8" width="228" height="26" rx="10" fill="url(#fpc)"/><rect x="6" y="52" width="228" height="26" rx="10" fill="url(#fpc)"/><rect x="12" y="30" width="216" height="26" rx="3" fill="#2b1f17"/>${Array.from({length:10},(_,i)=>`<rect x="${20+i*21}" y="36" width="13" height="14" rx="2" fill="#0b1322"/>`).join("")}</svg>`;
+const kSec=(K,name)=>(K.secs.find(x=>x[0]===name)||[])[1];
+function fpTab(t){const out=[];let ph=[];
+ String(t||"").split("|").forEach(bar=>{const toks=bar.trim().split(/\s+/).filter(Boolean);
+  if(toks[0]&&/^r/.test(toks[0])&&ph.length){out.push(ph);ph=[]}
+  toks.forEach(x=>{x=x.replace(/=.*$/,"").replace(/:[\d./]+/,"").replace(/@[\w.]+/g,"");
+   if(!x||/^r/.test(x)||x[0]==="*"||x==="x")return;
+   const m=x.match(/^g(\d+)>(-?)(\d+)(—*)$/);if(m){ph.push(`<span class="s">(${m[1]}→${m[3]})</span><span class="${m[2]?"d":"b"}">${m[4]}</span>`);return}
+   const d=x[0]==="-";x=x.replace(/^(-?)(\d{2,})(?=[—']*$)/,(k,sg,n)=>n==="10"?k:`${sg}(${n})`);
+   ph.push(`<span class="${d?"d":"b"}">${esc(x)}</span>`)})});
+ if(ph.length)out.push(ph);return out}
+const navSong=id=>SONGS.find(x=>x.id===id);
+function goBtn(id,lab,cls){const s=navSong(id);if(!s)return "";return `<button class="go${cls?" "+cls:""}" type="button" data-go="${id}">${s.textOnly?"Voir l'exercice":lab||"▶ Jouer"}</button>`}
+function fpPage1(F,K){
+ const n=F.n,e=stepOf(F)+1,M=K.meta,song=!!M.kick,nn=String(n).padStart(2,"0"),nav=F.nav||[];
+ let h=`<div class="in"><div class="ftop"><span class="l">★ Kit harmonica · Blues &amp; country</span><span class="r">Étape ${e} · ${esc(STEPS[e-1])} · Fiche ${nn}${song?" · Morceau":""}</span></div>
+ <div class="fhead"><div>${song?`<div class="kick">${esc(M.kick)}</div>`:""}<h1>${esc(F.t.replace(/^♪\s*/,""))}</h1>${K.obj?`<p class="obj"><b>Objectif :</b> ${esc(K.obj)}</p>`:""}
+ <div class="pills">${(M.badge||[]).map(b=>`<span>${esc(b)}</span>`).join("")}</div></div>
+ <div class="pic">${M.img?`<img src="${M.img}" alt="" loading="lazy">`:HARPSVG}</div></div>`;
+ if(song){
+  const lien=[...(kSec(K,"Lien avec les cours")||"").matchAll(/<b>(.*?)<\/b> · (.*?)<\/p>/g)];
+  h+=`<h2>Le morceau</h2>${kSec(K,"Le morceau")||""}`;
+  if(lien.length)h+=`<h2>Lien avec les cours</h2><div class="ids">${lien.map(m=>`<div><i>${m[1]}</i>${m[2]}</div>`).join("")}</div>`;
+  F.ex.forEach((x,i)=>{const rows=fpTab(x.tab),fx=/@(vib|wah|stac)|g\d>/.test(x.tab||""),id=(nav[i]||{}).id;
+   h+=`<div class="lvhead"><h2>${esc(x.name)}</h2></div>`;
+   h+=fx&&i>0?`<ul>${x.txt.replace(/\.$/,"").split(/, /).map(t=>`<li>${esc(t[0].toUpperCase()+t.slice(1))}.</li>`).join("")}</ul>`:`<p>${esc(x.txt)}</p>`;
+   if(rows.length)h+=`<table><tbody>${rows.map((r,j)=>`<tr><td class="k">Phrase ${j+1}</td><td class="tab">${r.join(" ")}</td></tr>`).join("")}</tbody></table>`;
+   h+=`<div class="legend2"><span>Chiffre seul = souffler · signe moins = aspirer · chaque tiret = 1 temps de plus${/'/.test(x.tab||"")?" · apostrophe = bend":""}.</span>${id?goBtn(id,"▶ Jouer ce niveau"):""}</div>`});
+  h+=`<div class="two"><div class="card"><h2>Le piège</h2>${kSec(K,"Le piège")||""}</div><div class="card e"><h2>♪ À écouter</h2>${kSec(K,"À écouter")||""}</div></div>`;
+ }else{
+  const side=["Repères chiffrés","Le piège","Pour pratiquer","3 erreurs fréquentes"],main=K.secs.filter(x=>!side.includes(x[0]));
+  h+=`<div class="grid"><div>${main.map(([t,b])=>{
+    if(t==="Pas à pas"){const st=[...b.matchAll(/<p><b>(\d+)<\/b> · (.*?)<\/p>/g)];if(st.length)return `<h2>Pas à pas</h2><div class="steps">${st.map(m=>`<div><i>${m[1]}</i>${m[2]}</div>`).join("")}</div>`}
+    if(/^(Où l'utiliser|Bon à savoir|À retenir)/.test(t))return `<div class="box"><h3>${esc(t)}</h3>${b}</div>`;
+    return `<h2>${esc(t)}</h2>${b}`}).join("")}</div><div class="side">`;
+  const rep=kSec(K,"Repères chiffrés");
+  if(rep){const r=[...rep.matchAll(/<p><b>(.*?)<\/b> (.*?)<\/p>/g)];h+=`<div><h2>Repères chiffrés</h2>${r.length?r.map(m=>`<div class="fig"><b>${m[1]}</b><span>${m[2]}</span></div>`).join(""):rep}</div>`}
+  if(kSec(K,"Le piège"))h+=`<div class="trap"><h2>Le piège</h2>${kSec(K,"Le piège")}</div>`;
+  if(kSec(K,"Pour pratiquer"))h+=`<div class="prac"><h2>♪ Pour pratiquer</h2>${kSec(K,"Pour pratiquer")}</div>`;
+  const LV=(window.LEVELS||{})[n]||[];
+  h+=`</div></div><div class="two">${kSec(K,"3 erreurs fréquentes")?`<div class="err"><h2>3 erreurs fréquentes</h2>${kSec(K,"3 erreurs fréquentes").replace(/<b><span class="tk">✕<\/span><\/b> · /g,"")}</div>`:"<div></div>"}
+  <div><h2>${LV.length} exercices progressifs</h2><div class="lv">${LV.map((l,i)=>{const id=(nav[i]||{}).id;return `<div><span class="n">Niveau ${i+1}${id&&DONE[id]?" ✓":""}</span><div><b>${esc(l[0])}.</b> ${esc(PART(l[1]))}<div class="ok2">Réussi si ${esc(PART(l[2]))}</div></div>${id?goBtn(id):""}</div>`}).join("")}</div></div></div>`;
+ }
+ const bonus=nav.filter(x=>/^Bonus/.test(x.label));
+ if(bonus.length)h+=`<h2>Exercices en plus</h2><div class="legend2">${bonus.map(b=>goBtn(b.id,"▶ "+esc(b.label.replace(/^Bonus · /,"")),"t")).join("")}</div>`;
+ const first=nav.find(x=>{const s=navSong(x.id);return s&&!s.textOnly});
+ h+=`<div class="ffoot"><div class="ear">${first?goBtn(first.id,"♪ Écouter"):""}<span>${esc(M.foot||"")}</span></div><div><span class="n">Et ensuite →</span> ${esc(M.next||"")}</div></div></div>`;
+ return h}
+function fpPage2(F,K){
+ const D=K.deep||{},n=F.n,e=stepOf(F)+1,nn=String(n).padStart(2,"0"),secs=a=>(a||[]).map(([t,b])=>`<h2>${t}</h2>${b}`).join(""),nf=FICHES.find(x=>!x.rep&&x.n===n+1);
+ const done=fpDone(F);
+ return `<div class="in"><div class="ftop"><span class="l">★ Kit harmonica · Blues &amp; country</span><span class="r">Étape ${e} · ${esc(STEPS[e-1])} · Fiche ${nn} · En profondeur</span></div>
+ <div class="kick" style="margin-top:18px">${D.kicker||"♪ En profondeur · histoire, pratique, pourquoi"}</div><h1>${D.title||esc(F.t.replace(/^♪\s*/,""))}</h1>
+ <div class="pills">${(D.pills||[]).map(p=>`<span>${p}</span>`).join("")}<span>Fiche ${nn} · page 2</span></div>
+ ${D.ids&&D.ids.length?`<h2>Carte d'identité</h2><div class="ids">${D.ids.map(([a,b])=>`<div><i>${a}</i>${b}</div>`).join("")}</div>`:""}
+ <div class="cols"><div>${secs(D.L)}</div><div>${secs(D.R)}</div></div>${secs(D.F)}
+ ${D.Q&&D.Q.length?`<h2>Les questions qu'on se pose</h2><div class="faq">${D.Q.map(([q,a])=>`<div class="qa"><b>${q}</b>${a}</div>`).join("")}</div>`:""}
+ ${D.cards&&D.cards.length?`<div class="two">${D.cards.map(([t,b],i)=>`<div class="card${i?" e":""}"><h2>${t}</h2>${b}</div>`).join("")}</div>`:""}
+ <div class="ffoot"><span>${D.foot||""}</span><span class="ear"><button class="go${done?" t":""}" type="button" data-valid="${n}" aria-pressed="${done}">${done?"✓ Fiche terminée":"✓ J'ai terminé cette fiche"}</button>${nf?`<button class="go" type="button" data-fiche="${nf.key}">Fiche suivante →</button>`:""}</span></div></div>`}
+/* une fiche est terminée quand l'élève la valide, ou quand tous ses niveaux sont réussis */
+const VALID=store.get("harpFiche")||{};
+const fpDone=F=>!!VALID[F.n]||ficheDone(F);
+let fpCur=null;
+function renderFP(s){
+ const K=!s.custom&&!s.F.rep&&(window.KIT||{})[s.F.n],on=!!(K&&K.meta);
+ $("fp1").hidden=$("fp2").hidden=!on;$("lectLbl").hidden=!on;
+ if(!on){fpCur=null;return false}
+ if(fpCur!==s.F.key){fpCur=s.F.key;$("fp1").innerHTML=fpPage1(s.F,K);$("fp2").innerHTML=fpPage2(s.F,K);
+  if(fpJump){fpJump=false;scrollTo({top:0,behavior:"auto"})}}
+ return true}
+let fpJump=false,fpAuto=null;
+document.addEventListener("click",e=>{
+ const g=e.target.closest(".fp [data-go]");
+ if(g){const id=g.dataset.go,s=navSong(id);if(s&&!s.textOnly){audio();ctx.resume?.();fpAuto=id}
+  if(location.hash.slice(1)===id){load(id);fpAfter()}else location.hash=id;
+  $("lecteur").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});return}
+ const v=e.target.closest(".fp [data-valid]");
+ if(v){const n=+v.dataset.valid;if(VALID[n])delete VALID[n];else VALID[n]=Date.now();store.set("harpFiche",VALID);markDay();fpCur=null;renderFP(song);progUI();return}
+ const f=e.target.closest("[data-fiche]");
+ if(f){fpJump=true;location.hash=f.dataset.fiche;courseOpen(false);return}
+});
+function fpAfter(){if(fpAuto&&song.id===fpAuto&&!song.textOnly){fpAuto=null;play()}else fpAuto=null}
+
+/* ---------- Programme : le menu de progression du kit ---------- */
+function courseOpen(v){const c=$("course");c.hidden=!v;$("menuBtn").setAttribute("aria-expanded",v);document.body.classList.toggle("noscroll",v);if(v){courseUI();const cur=c.querySelector("[aria-current]");cur&&cur.scrollIntoView({block:"center"})}}
+function courseUI(){
+ const all=FICHES.filter(F=>!F.rep),dn=all.filter(fpDone).length,pc=Math.round(dn/all.length*100);
+ $("gTxt").textContent=`${dn} / ${all.length} fiches · ${pc} %`;$("gBar").style.width=pc+"%";
+ if($("course").hidden)return;
+ const cur=song&&!song.custom?song.F.key:"";
+ $("courseList").innerHTML=STEPS.slice(0,6).map((st,k)=>{const L=all.filter(F=>stepOf(F)===k),d=L.filter(fpDone).length;
+  return `<section><h3><span>Étape ${k+1} · ${esc(st)}</span><small>${d} / ${L.length}</small></h3><i class="sb"><b style="width:${Math.round(d/L.length*100)}%"></b></i><ol>${L.map(F=>{const lv=levelIds(F),part=lv.filter(id=>DONE[id]).length,ok=fpDone(F);
+   return `<li><button type="button" data-fiche="${F.key}"${F.key===cur?' aria-current="page"':""}><span class="ck${ok?" on":part?" half":""}" aria-label="${ok?"terminée":part?"commencée":"à faire"}">${ok?"✓":""}</span><span class="nm">${String(F.n).padStart(2,"0")} · ${esc(F.t)}</span></button></li>`}).join("")}</ol></section>`}).join("")+
+  `<section><h3><span>Répertoire</span></h3><ol>${FICHES.filter(F=>F.rep).map(F=>`<li><button type="button" data-fiche="${F.key}"${F.key===cur?' aria-current="page"':""}><span class="ck">♪</span><span class="nm">${esc(F.t)}</span></button></li>`).join("")}</ol></section>`}
+$("menuBtn").onclick=()=>courseOpen($("course").hidden);
+$("courseX").onclick=()=>courseOpen(false);
+$("course").addEventListener("click",e=>{if(e.target===$("course"))courseOpen(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("course").hidden)courseOpen(false)});
+function fNav(d){if(!song||song.custom)return;const L=FICHES,i=L.indexOf(song.F),j=i+d;if(j>=0&&j<L.length){fpJump=true;location.hash=L[j].key}}
+$("prevF").onclick=()=>fNav(-1);$("nextF").onclick=()=>fNav(1);
+/* sur téléphone, la barre de lecture du bas se cache pendant qu'on lit la fiche */
+{const seen=new Set(),io=new IntersectionObserver(es=>{es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target));document.body.classList.toggle("fpread",!$("fp1").hidden&&!seen.size)});
+ ["lecteur","sheet"].forEach(id=>io.observe($(id)));document.querySelectorAll("main>section.band:not(.fp)").forEach(x=>{if(!x.classList.contains("tools"))io.observe(x)})}
 
 /* ---------- Défi : le micro écoute l'élève pendant que l'accompagnement joue, puis note la justesse et le rythme ---------- */
 const CH={on:false,stream:null,timer:0,frames:[],mel:true,reps:1};
