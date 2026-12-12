@@ -1706,20 +1706,46 @@ const app=document.getElementById("app").textContent, cle=localStorage.getItem(L
 let full=null,info={},msg="";
 if(cle){try{const r=await unlock(cle);if(r.err){localStorage.removeItem(LS);msg="Ta clé n'est plus valide."}else{full=r.js;info=r.info}}catch(x){msg="Vérification de ta clé impossible pour le moment : version découverte en attendant."}}
 /* PDF du kit : débloqué par le vérificateur 14 jours après l'achat, marqué à l'e-mail de l'acheteur sur chaque page. */
-async function pdf(btn){
-  const old=btn.textContent;btn.disabled=true;btn.textContent="Préparation du PDF…";
-  try{
-    const [enc,key]=await Promise.all([fetch("kit.pdf.enc").then(r=>r.arrayBuffer()),crypto.subtle.importKey("raw",b64(info.pdf),"AES-GCM",false,["decrypt"])]);
-    const u=new Uint8Array(enc),bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));
-    if(!window.PDFLib)await load("pdf-lib.min.js");
-    const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.load(bytes),f=await doc.embedFont(StandardFonts.Helvetica);
-    const t="Licence : "+(info.email||cle)+" · usage personnel";
-    doc.getPages().forEach(pg=>{const {height}=pg.getSize();pg.drawText(t,{x:14,y:height-12,size:6.5,font:f,color:rgb(.45,.45,.45)})});
-    const blob=new Blob([await doc.save()],{type:"application/pdf"}),a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);a.download="Kit-Harmonica-Blues-Country.pdf";document.body.append(a);a.click();a.remove();
-    btn.textContent="PDF téléchargé";
-  }catch(x){btn.textContent="Échec, réessaie";btn.disabled=false}
+let pdfBytes=null;
+async function kitPdf(){ /* PDF complet déchiffré, gardé en mémoire */
+  if(pdfBytes)return pdfBytes;
+  const [enc,key]=await Promise.all([fetch("kit.pdf.enc").then(r=>r.arrayBuffer()),crypto.subtle.importKey("raw",b64(info.pdf),"AES-GCM",false,["decrypt"])]);
+  const u=new Uint8Array(enc);pdfBytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));
+  if(!window.PDFLib)await load("pdf-lib.min.js");
+  return pdfBytes;
 }
+async function stampSave(doc,name){
+  const {StandardFonts,rgb}=PDFLib,f=await doc.embedFont(StandardFonts.Helvetica),t="Licence : "+(info.email||cle)+" · usage personnel";
+  doc.getPages().forEach(pg=>{const {height}=pg.getSize();pg.drawText(t,{x:14,y:height-12,size:6.5,font:f,color:rgb(.45,.45,.45)})});
+  const blob=new Blob([await doc.save()],{type:"application/pdf"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
+}
+async function pdf(btn){
+  btn.disabled=true;btn.textContent="Préparation du PDF…";
+  try{await stampSave(await PDFLib_load(await kitPdf()),"Kit-Harmonica-Blues-Country.pdf");btn.textContent="PDF téléchargé"}
+  catch(x){btn.textContent="Échec, réessaie";btn.disabled=false}
+}
+const PDFLib_load=b=>PDFLib.PDFDocument.load(b);
+let pages=null;
+/* PDF de chaque fiche (bouton #pdfBtn du lecteur) : même règle que le kit, 14 jours après l'achat */
+window.KITPDF={
+  state(n){
+    if(!full)return {ok:false,text:"La fiche en PDF est réservée aux acheteurs du kit, 14 jours après l'achat."};
+    if(!info.pdf)return {ok:false,text:"La fiche en PDF, à ton nom, sera disponible le "+(info.dispo?new Date(info.dispo).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"14e jour après ton achat")+"."};
+    return {ok:true,text:"Télécharge cette fiche en PDF, à imprimer, à ton nom."};
+  },
+  async download(n){
+    const b=document.getElementById("pdfBtn"),old=b&&b.textContent;if(b){b.disabled=true;b.textContent="Préparation…"}
+    try{
+      if(!pages)pages=(await fetch("pdf-pages.json").then(r=>r.json())).fiches;
+      const nums=pages[n];if(!nums)throw new Error("pages");
+      const src=await PDFLib_load(await kitPdf()),doc=await PDFLib.PDFDocument.create();
+      (await doc.copyPages(src,nums.map(p=>p-1))).forEach(p=>doc.addPage(p));
+      await stampSave(doc,"Fiche-"+String(n).padStart(2,"0")+"-Kit-Harmonica.pdf");
+      if(b){b.textContent=old;b.disabled=false}
+    }catch(x){if(b){b.textContent="Échec, réessaie";b.disabled=false}}
+  }
+};
 if(full){run(full);gate.hidden=false;gate.className="gate ok";
   const jour=info.dispo?new Date(info.dispo).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"";
   const p=info.pdf?`<button class="pdf" id="gp">Télécharger mon PDF</button>`:(jour?`<span class="soon">Ton PDF à imprimer sera disponible ici le ${esc(jour)}</span>`:"");
