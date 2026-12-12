@@ -104,10 +104,30 @@ body.noscroll{overflow:hidden}
 .fp .ffoot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1.5px solid var(--fnavy);margin-top:26px;padding-top:12px;font-size:15px;align-items:center}
 .fp .ffoot .n{font:500 12.5px Oswald,sans-serif;letter-spacing:.12em;color:var(--fbleu);text-transform:uppercase}
 .fp .ffoot a{color:inherit}
-.fp .ear{display:flex;gap:12px;align-items:center}
+.fp .ear{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap}.fp .ffoot .go,.fp .pdfbox .go{white-space:normal;text-align:center;padding-block:8px}
 .fp .legend2{font-size:13.5px;color:var(--fmut);margin-top:6px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .fp .lvhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .fp .lvhead h2{margin-bottom:4px}
+.fp .fs{margin-top:30px;scroll-margin-top:60px}
+.fp .bref{margin-top:22px}.fp .bref h2{margin-top:0}
+.fp .fh{font:400 clamp(24px,3.4vw,32px)/1.1 "Alfa Slab One",Georgia,serif;letter-spacing:0;text-transform:none;color:var(--fnavy);margin:0 0 14px;padding-top:18px;border-top:1.5px solid var(--fnavy)}
+.fp .pills .p2{background:transparent;border:1px solid var(--fsable)}
+.fp .dps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;align-items:start}
+.fp .dp{background:var(--fcard);border:1px solid var(--fline);border-left:4px solid var(--for)}
+.fp .dp[open]{grid-column:1/-1}
+.fp .dp summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;min-height:48px;font:600 15px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--fnavy)}
+.fp .dp summary::-webkit-details-marker{display:none}
+.fp .dp summary:after{content:"+";font:400 24px/1 Bitter,serif;color:var(--for)}
+.fp .dp[open] summary:after{content:"–"}
+.fp .dp summary:focus-visible{outline:3px solid var(--fbleu);outline-offset:-3px}
+.fp .dp>div{padding:0 16px 14px}
+.fp .two .card{margin:0}
+#fp2{padding-block:18px}
+@media(max-width:760px){.fp .dps{grid-template-columns:minmax(0,1fr)}}
+.fp .pdfbox{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;background:var(--fcreme);border:1px solid var(--fsable);padding:14px 18px}
+.fp .pdfbox b{display:block;font:600 15px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--fnavy);margin-bottom:2px}
+.fp .pdfbox span{font-size:15px}
+.fp .go:disabled{opacity:.55;cursor:not-allowed}
 .lect{font:500 12.5px Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d8b98a;margin:0 0 6px}
 @media(max-width:760px){.fp .grid,.fp .cols,.fp .two{grid-template-columns:minmax(0,1fr)}.fp .faq{columns:1}.fp .steps{grid-template-columns:minmax(0,1fr)}.fp .fhead{grid-template-columns:minmax(0,1fr)}.fp .pic{width:min(220px,60%)}.fp .lv>div{grid-template-columns:minmax(0,1fr)}}
 
@@ -1451,52 +1471,69 @@ function fpTab(t){const out=[];let ph=[];
  if(ph.length)out.push(ph);return out}
 const navSong=id=>SONGS.find(x=>x.id===id);
 function goBtn(id,lab,cls){const s=navSong(id);if(!s)return "";return `<button class="go${cls?" "+cls:""}" type="button" data-go="${id}">${s.textOnly?"Voir l'exercice":lab||"▶ Jouer"}</button>`}
+/* titres des parties selon le type de fiche : technique, morceau, matériel, culture, théorie, pratique */
+const FPT=(()=>{const T={},set=(ns,a,b)=>ns.forEach(n=>T[n]=[a,b]);
+ set([9,10,21,22,41,59,60,61],"Le morceau","Comment le jouer");
+ set([1,64],"Ce qu'il faut savoir","Comment choisir");
+ set([65],"Ce qu'il faut savoir","Comment s'en servir");
+ set([66,69,70],"Ce qu'il faut savoir","Comment faire");
+ set([67,68],"Ce qu'il faut savoir","Comment s'équiper");
+ set([71,72,73],"Ce qu'il faut savoir","Comment en profiter");
+ set([3,4,12,25,27,28,74,75,76,77,78,80,81,82,83],"Ce qu'il faut comprendre","Comment t'en servir");
+ set([2,5,11,23,24,42,43,44],"Pourquoi c'est important","La méthode");
+ return n=>T[n]||["Pourquoi on le fait","La méthode"]})();
 function fpPage1(F,K){
- const n=F.n,e=stepOf(F)+1,M=K.meta,song=!!M.kick,nn=String(n).padStart(2,"0"),nav=F.nav||[];
+ const n=F.n,e=stepOf(F)+1,M=K.meta,D=K.deep||{},song=!!M.kick,nn=String(n).padStart(2,"0"),nav=F.nav||[];
+ const dp=(t,b,o)=>`<details class="dp"${o?" open":""}><summary>${t}</summary><div>${b}</div></details>`;
  let h=`<div class="in"><div class="ftop"><span class="l">★ Kit harmonica · Blues &amp; country</span><span class="r">Étape ${e} · ${esc(STEPS[e-1])} · Fiche ${nn}${song?" · Morceau":""}</span></div>
  <div class="fhead"><div>${song?`<div class="kick">${esc(M.kick)}</div>`:""}<h1>${esc(F.t.replace(/^♪\s*/,""))}</h1>${K.obj?`<p class="obj"><b>Objectif :</b> ${esc(K.obj)}</p>`:""}
- <div class="pills">${(M.badge||[]).map(b=>`<span>${esc(b)}</span>`).join("")}</div></div>
+ <div class="pills">${(M.badge||[]).map(b=>`<span>${esc(b)}</span>`).join("")}${(D.pills||[]).map(p=>`<span class="p2">${p}</span>`).join("")}</div><p style="margin-top:10px"><button class="go" type="button" data-jump="fpEx">↓ Aller aux exercices</button></p></div>
  <div class="pic">${M.img?`<img src="${M.img}" alt="" loading="lazy">`:HARPSVG}</div></div>`;
+ /* 0. En bref : la carte d'identité, à part ; 1. L'histoire (le récit) ; 2. En profondeur (les explications poussées), en volets fermés */
+ const TT=FPT(n),play=([t])=>song&&/^Comment l[ae] jouer|^Les effets de style/.test(t);
+ if(D.ids&&D.ids.length)h+=`<section class="fs bref"><h2>En bref</h2><div class="ids">${D.ids.map(([a,b])=>`<div><i>${a}</i>${b}</div>`).join("")}</div></section>`;
+ if(D.L&&D.L.length)h+=`<section class="fs"><h2 class="fh">${song?"L'histoire du morceau":TT[0]==="Ce qu'il faut comprendre"?"D'où ça vient":"L'histoire"}</h2><div class="dps">${D.L.map(([t,b])=>dp(t==="L'histoire"?"Lire l'histoire":t,b)).join("")}</div></section>`;
+ const deep=[...(D.R||[]),...(D.F||[]).filter(x=>!play(x))];
+ h+=`<section class="fs"><h2 class="fh">${song?"Le sens du morceau":"En profondeur"}</h2><div class="dps">${deep.map(([t,b])=>dp(t,b)).join("")}
+ ${D.Q&&D.Q.length?dp("Les questions qu'on se pose",`<div class="faq">${D.Q.map(([q,a])=>`<div class="qa"><b>${q}</b>${a}</div>`).join("")}</div>`):""}
+ ${(D.cards||[]).map(([t,b])=>dp(t,b)).join("")}</div></section>`;
+ /* 2. Pourquoi on le fait, ce qu'il faut comprendre */
+ const used=new Set(["Pas à pas","Le piège","3 erreurs fréquentes","Pour pratiquer","À écouter"]);
+ const why=K.secs.filter(([t])=>!used.has(t)&&t!=="Repères chiffrés"),rep=kSec(K,"Repères chiffrés");
+ h+=`<section class="fs"><h2 class="fh">${TT[0]}</h2><div class="${rep?"grid":""}"><div>${why.map(([t,b])=>{
+   if(t==="Lien avec les cours"){const lien=[...b.matchAll(/<b>(.*?)<\/b> · (.*?)<\/p>/g)];if(lien.length)return `<h2>${t}</h2><div class="ids">${lien.map(m=>`<div><i>${m[1]}</i>${m[2]}</div>`).join("")}</div>`}
+   if(/^(Où l'utiliser|Bon à savoir|À retenir)/.test(t))return `<div class="box"><h3>${esc(t)}</h3>${b}</div>`;
+   return `${t===TT[0]?"":`<h2>${esc(t)}</h2>`}${b}`}).join("")}</div><div class="side">`;
+ if(rep){const r=[...rep.matchAll(/<p><b>(.*?)<\/b> (.*?)<\/p>/g)];h+=`<div><h2>Repères chiffrés</h2>${r.length?r.map(m=>`<div class="fig"><b>${m[1]}</b><span>${m[2]}</span></div>`).join(""):rep}</div>`}
+ h+=`</div></div></section>`;
+ /* 3. La méthode : le geste pas à pas, le piège, les erreurs, de quoi pratiquer */
+ const pas=kSec(K,"Pas à pas"),st=pas?[...pas.matchAll(/<p><b>(\d+)<\/b> · (.*?)<\/p>/g)]:[];
+ h+=`<section class="fs"><h2 class="fh">${TT[1]}</h2>`;
+ if(pas)h+=st.length?`<h2>Pas à pas</h2><div class="steps">${st.map(m=>`<div><i>${m[1]}</i>${m[2]}</div>`).join("")}</div>`:`<h2>Pas à pas</h2>${pas}`;
+ if(song)(D.F||[]).filter(play).forEach(([t,b])=>{h+=`<h2>${t}</h2>${b}`});
+ h+=`<div class="two">${kSec(K,"Le piège")?`<div class="card"><h2>Le piège</h2>${kSec(K,"Le piège")}</div>`:""}${kSec(K,"3 erreurs fréquentes")?`<div class="card err"><h2>3 erreurs fréquentes</h2>${kSec(K,"3 erreurs fréquentes").replace(/<b><span class="tk">✕<\/span><\/b> · /g,"")}</div>`:""}
+ ${kSec(K,"Pour pratiquer")?`<div class="card e"><h2>♪ Pour pratiquer</h2>${kSec(K,"Pour pratiquer")}</div>`:""}${kSec(K,"À écouter")?`<div class="card e"><h2>♪ À écouter</h2>${kSec(K,"À écouter")}</div>`:""}</div></section>`;
+ /* 4. Les exercices, joués dans le lecteur juste en dessous */
+ h+=`<section class="fs" id="fpEx"><h2 class="fh">Les exercices</h2>`;
  if(song){
-  const lien=[...(kSec(K,"Lien avec les cours")||"").matchAll(/<b>(.*?)<\/b> · (.*?)<\/p>/g)];
-  h+=`<h2>Le morceau</h2>${kSec(K,"Le morceau")||""}`;
-  if(lien.length)h+=`<h2>Lien avec les cours</h2><div class="ids">${lien.map(m=>`<div><i>${m[1]}</i>${m[2]}</div>`).join("")}</div>`;
   F.ex.forEach((x,i)=>{const rows=fpTab(x.tab),fx=/@(vib|wah|stac)|g\d>/.test(x.tab||""),id=(nav[i]||{}).id;
-   h+=`<div class="lvhead"><h2>${esc(x.name)}</h2></div>`;
+   h+=`<h2>${esc(x.name)}${id&&DONE[id]?" ✓":""}</h2>`;
    h+=fx&&i>0?`<ul>${x.txt.replace(/\.$/,"").split(/, /).map(t=>`<li>${esc(t[0].toUpperCase()+t.slice(1))}.</li>`).join("")}</ul>`:`<p>${esc(x.txt)}</p>`;
    if(rows.length)h+=`<table><tbody>${rows.map((r,j)=>`<tr><td class="k">Phrase ${j+1}</td><td class="tab">${r.join(" ")}</td></tr>`).join("")}</tbody></table>`;
    h+=`<div class="legend2"><span>Chiffre seul = souffler · signe moins = aspirer · chaque tiret = 1 temps de plus${/'/.test(x.tab||"")?" · apostrophe = bend":""}.</span>${id?goBtn(id,"▶ Jouer ce niveau"):""}</div>`});
-  h+=`<div class="two"><div class="card"><h2>Le piège</h2>${kSec(K,"Le piège")||""}</div><div class="card e"><h2>♪ À écouter</h2>${kSec(K,"À écouter")||""}</div></div>`;
  }else{
-  const side=["Repères chiffrés","Le piège","Pour pratiquer","3 erreurs fréquentes"],main=K.secs.filter(x=>!side.includes(x[0]));
-  h+=`<div class="grid"><div>${main.map(([t,b])=>{
-    if(t==="Pas à pas"){const st=[...b.matchAll(/<p><b>(\d+)<\/b> · (.*?)<\/p>/g)];if(st.length)return `<h2>Pas à pas</h2><div class="steps">${st.map(m=>`<div><i>${m[1]}</i>${m[2]}</div>`).join("")}</div>`}
-    if(/^(Où l'utiliser|Bon à savoir|À retenir)/.test(t))return `<div class="box"><h3>${esc(t)}</h3>${b}</div>`;
-    return `<h2>${esc(t)}</h2>${b}`}).join("")}</div><div class="side">`;
-  const rep=kSec(K,"Repères chiffrés");
-  if(rep){const r=[...rep.matchAll(/<p><b>(.*?)<\/b> (.*?)<\/p>/g)];h+=`<div><h2>Repères chiffrés</h2>${r.length?r.map(m=>`<div class="fig"><b>${m[1]}</b><span>${m[2]}</span></div>`).join(""):rep}</div>`}
-  if(kSec(K,"Le piège"))h+=`<div class="trap"><h2>Le piège</h2>${kSec(K,"Le piège")}</div>`;
-  if(kSec(K,"Pour pratiquer"))h+=`<div class="prac"><h2>♪ Pour pratiquer</h2>${kSec(K,"Pour pratiquer")}</div>`;
   const LV=(window.LEVELS||{})[n]||[];
-  h+=`</div></div><div class="two">${kSec(K,"3 erreurs fréquentes")?`<div class="err"><h2>3 erreurs fréquentes</h2>${kSec(K,"3 erreurs fréquentes").replace(/<b><span class="tk">✕<\/span><\/b> · /g,"")}</div>`:"<div></div>"}
-  <div><h2>${LV.length} exercices progressifs</h2><div class="lv">${LV.map((l,i)=>{const id=(nav[i]||{}).id;return `<div><span class="n">Niveau ${i+1}${id&&DONE[id]?" ✓":""}</span><div><b>${esc(l[0])}.</b> ${esc(PART(l[1]))}<div class="ok2">Réussi si ${esc(PART(l[2]))}</div></div>${id?goBtn(id):""}</div>`}).join("")}</div></div></div>`;
+  h+=`<div class="lv">${LV.map((l,i)=>{const id=(nav[i]||{}).id;return `<div><span class="n">Niveau ${i+1}${id&&DONE[id]?" ✓":""}</span><div><b>${esc(l[0])}.</b> ${esc(PART(l[1]))}<div class="ok2">Réussi si ${esc(PART(l[2]))}</div></div>${id?goBtn(id):""}</div>`}).join("")}</div>`;
  }
  const bonus=nav.filter(x=>/^Bonus/.test(x.label));
  if(bonus.length)h+=`<h2>Exercices en plus</h2><div class="legend2">${bonus.map(b=>goBtn(b.id,"▶ "+esc(b.label.replace(/^Bonus · /,"")),"t")).join("")}</div>`;
  const first=nav.find(x=>{const s=navSong(x.id);return s&&!s.textOnly});
- h+=`<div class="ffoot"><div class="ear">${first?goBtn(first.id,"♪ Écouter"):""}<span>${esc(M.foot||"")}</span></div><div><span class="n">Et ensuite →</span> ${esc(M.next||"")}</div></div></div>`;
- return h}
+ if(first)h+=`<p class="legend2" style="margin-top:14px">${goBtn(first.id,"♪ Écouter")}<span>${esc(M.foot||"")} Le lecteur est juste en dessous.</span></p>`;
+ return h+`</section></div>`}
+/* sous le lecteur : valider la fiche et passer à la suivante */
 function fpPage2(F,K){
- const D=K.deep||{},n=F.n,e=stepOf(F)+1,nn=String(n).padStart(2,"0"),secs=a=>(a||[]).map(([t,b])=>`<h2>${t}</h2>${b}`).join(""),nf=FICHES.find(x=>!x.rep&&x.n===n+1);
- const done=fpDone(F);
- return `<div class="in"><div class="ftop"><span class="l">★ Kit harmonica · Blues &amp; country</span><span class="r">Étape ${e} · ${esc(STEPS[e-1])} · Fiche ${nn} · En profondeur</span></div>
- <div class="kick" style="margin-top:18px">${D.kicker||"♪ En profondeur · histoire, pratique, pourquoi"}</div><h1>${D.title||esc(F.t.replace(/^♪\s*/,""))}</h1>
- <div class="pills">${(D.pills||[]).map(p=>`<span>${p}</span>`).join("")}<span>Fiche ${nn} · page 2</span></div>
- ${D.ids&&D.ids.length?`<h2>Carte d'identité</h2><div class="ids">${D.ids.map(([a,b])=>`<div><i>${a}</i>${b}</div>`).join("")}</div>`:""}
- <div class="cols"><div>${secs(D.L)}</div><div>${secs(D.R)}</div></div>${secs(D.F)}
- ${D.Q&&D.Q.length?`<h2>Les questions qu'on se pose</h2><div class="faq">${D.Q.map(([q,a])=>`<div class="qa"><b>${q}</b>${a}</div>`).join("")}</div>`:""}
- ${D.cards&&D.cards.length?`<div class="two">${D.cards.map(([t,b],i)=>`<div class="card${i?" e":""}"><h2>${t}</h2>${b}</div>`).join("")}</div>`:""}
- <div class="ffoot"><span>${D.foot||""}</span><span class="ear"><button class="go${done?" t":""}" type="button" data-valid="${n}" aria-pressed="${done}">${done?"✓ Fiche terminée":"✓ J'ai terminé cette fiche"}</button>${nf?`<button class="go" type="button" data-fiche="${nf.key}">Fiche suivante →</button>`:""}</span></div></div>`}
+ const D=K.deep||{},n=F.n,nf=FICHES.find(x=>!x.rep&&x.n===n+1),done=fpDone(F);
+ return `<div class="in"><div class="pdfbox"><div><b>La fiche en PDF</b><span id="pdfTxt">Les 2 pages de cette fiche (la fiche et « En profondeur »), pour l'imprimer.</span></div><button class="go t" type="button" id="pdfBtn" data-pdf="${n}" disabled>⬇ Télécharger la fiche</button></div><div class="ffoot"><span>${D.foot||""}</span><span class="ear"><button class="go${done?" t":""}" type="button" data-valid="${n}" aria-pressed="${done}">${done?"✓ Fiche terminée":"✓ J'ai terminé cette fiche"}</button>${nf?`<button class="go" type="button" data-fiche="${nf.key}">Fiche suivante · ${esc(nf.t.replace(/^♪\s*/,""))} →</button>`:""}</span></div></div>`}
 /* une fiche est terminée quand l'élève la valide, ou quand tous ses niveaux sont réussis */
 const VALID=store.get("harpFiche")||{};
 const fpDone=F=>!!VALID[F.n]||ficheDone(F);
@@ -1505,7 +1542,7 @@ function renderFP(s){
  const K=!s.custom&&!s.F.rep&&(window.KIT||{})[s.F.n],on=!!(K&&K.meta);
  $("fp1").hidden=$("fp2").hidden=!on;$("lectLbl").hidden=!on;
  if(!on){fpCur=null;return false}
- if(fpCur!==s.F.key){fpCur=s.F.key;$("fp1").innerHTML=fpPage1(s.F,K);$("fp2").innerHTML=fpPage2(s.F,K);
+ if(fpCur!==s.F.key){fpCur=s.F.key;$("fp1").innerHTML=fpPage1(s.F,K);$("fp2").innerHTML=fpPage2(s.F,K);pdfState(s.F.n);
   if(fpJump){fpJump=false;scrollTo({top:0,behavior:"auto"})}}
  return true}
 let fpJump=false,fpAuto=null;
@@ -1516,9 +1553,15 @@ document.addEventListener("click",e=>{
   $("lecteur").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});return}
  const v=e.target.closest(".fp [data-valid]");
  if(v){const n=+v.dataset.valid;if(VALID[n])delete VALID[n];else VALID[n]=Date.now();store.set("harpFiche",VALID);markDay();fpCur=null;renderFP(song);progUI();return}
+ const jp=e.target.closest(".fp [data-jump]");
+ if(jp){$(jp.dataset.jump).scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});return}
  const f=e.target.closest("[data-fiche]");
  if(f){fpJump=true;location.hash=f.dataset.fiche;courseOpen(false);return}
 });
+/* téléchargement de la fiche en PDF : le site fournit window.KITPDF (clé, 14 jours, e-mail imprimé sur la page) */
+function pdfState(n){const K=window.KITPDF,b=$("pdfBtn"),t=$("pdfTxt");if(!K||!b)return;
+ Promise.resolve(K.state(n,fpDone(FICHES.find(F=>!F.rep&&F.n===n)))).then(r=>{if(!r||$("pdfBtn")!==b)return;b.disabled=!r.ok;if(r.ok)b.classList.remove("t");if(r.text)t.textContent=r.text}).catch(()=>{})}
+document.addEventListener("click",e=>{const b=e.target.closest("#pdfBtn");if(b&&!b.disabled&&window.KITPDF)window.KITPDF.download(+b.dataset.pdf)});
 function fpAfter(){if(fpAuto&&song.id===fpAuto&&!song.textOnly){fpAuto=null;play()}else fpAuto=null}
 
 /* ---------- Programme : le menu de progression du kit ---------- */
