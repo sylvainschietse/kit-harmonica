@@ -401,7 +401,7 @@ footer a:hover{text-decoration:underline;color:#fff}
           <li>Le PDF à imprimer (177 pages A4), débloqué 14 jours après l'achat</li>
           <li>Satisfait ou remboursé pendant 14 jours</li>
         </ul>
-        <button class="btn buy pay" type="button">Bientôt disponible</button>
+        <a class="btn buy pay" href="https://payhip.com/b/T8cvy">Acheter le kit · 19 €</a>
       </div>
       <figure class="photo offer-photo"><img src="img/kit-table.jpg" width="1100" height="825" loading="lazy" alt="Des fiches imprimées étalées sur une table en bois, avec un harmonica, une tasse de café, un crayon et un chapeau de cowboy"></figure>
     </div>
@@ -432,7 +432,6 @@ footer a:hover{text-decoration:underline;color:#fff}
     <div><h3>Infos</h3><a href="mentions-legales.html">Mentions légales et confidentialité</a><a href="mailto:sylvain.schietse@gmail.com">Contact</a></div>
   </div>
 </footer>
-<div class="toast" id="toast" role="status">Le kit n'est pas encore en vente. Il arrive très bientôt !</div>
 
 <script>
 {
@@ -477,7 +476,7 @@ $("play").addEventListener("click",()=>{timers.forEach(clearTimeout);timers=[];d
 
 document.querySelectorAll(".cp").forEach(b=>b.addEventListener("click",()=>{const t=b.previousElementSibling.textContent;const done=()=>{b.textContent="Copié";setTimeout(()=>b.textContent="Copier la description",1800)};try{navigator.clipboard.writeText(t).then(done,()=>{b.textContent="Sélectionne le texte pour le copier"})}catch(e){b.textContent="Sélectionne le texte pour le copier"}}));
 let tt;
-document.querySelectorAll(".pay").forEach(p=>p.addEventListener("click",()=>{const t=$("toast");t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",4000)}));
+
 }
 </script>
 </body>
