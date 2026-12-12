@@ -228,6 +228,8 @@ details.acc[open] .chev{transform:rotate(225deg) translate(-2px,-2px)}
 .gate .msg{width:100%;font-size:14px;color:#f3c3b5;min-height:0}
 .gate .msg:empty{display:none}
 .gate.ok{background:#20402e}
+.gate .pdf{font:inherit;font-weight:600;padding:6px 12px;border-radius:8px;border:0;background:#e9b04a;color:#17243a;cursor:pointer}
+.gate .soon{font-size:14px;color:#c9e3d2}
 .gate .out{background:none;border:0;color:#c9c1b4;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;padding:0}
 </style>
 </head>
@@ -1435,10 +1437,10 @@ async function unlock(cle){
   const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cle})});
   if(r.status===403||r.status===404)return {err:"invalide"};
   if(!r.ok)throw new Error("serveur "+r.status);
-  const {k}=await r.json();
+  const info=await r.json(),k=info.k;
   const [enc,key]=await Promise.all([fetch("full.enc",{cache:"no-cache"}).then(r=>r.arrayBuffer()),crypto.subtle.importKey("raw",b64(k),"AES-GCM",false,["decrypt"])]);
   const u=new Uint8Array(enc), plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));
-  return {js:new TextDecoder().decode(plain)};
+  return {js:new TextDecoder().decode(plain),info};
 }
 function demoBar(msg=""){
   gate.hidden=false;gate.className="gate";
@@ -1452,9 +1454,29 @@ function demoBar(msg=""){
     catch(x){m.textContent="Vérification impossible pour le moment. Réessaie dans un instant."}};
 }
 const app=document.getElementById("app").textContent, cle=localStorage.getItem(LS);
-let full=null,msg="";
-if(cle){try{const r=await unlock(cle);if(r.err){localStorage.removeItem(LS);msg="Ta clé n'est plus valide."}else full=r.js}catch(x){msg="Vérification de ta clé impossible pour le moment : version découverte en attendant."}}
-if(full){run(full);gate.hidden=false;gate.className="gate ok";gate.innerHTML=`<span>Kit complet ouvert · 83 fiches</span><button class="out" id="go">Retirer la clé de cet appareil</button>`;document.getElementById("go").onclick=()=>{localStorage.removeItem(LS);location.reload()}}
+let full=null,info={},msg="";
+if(cle){try{const r=await unlock(cle);if(r.err){localStorage.removeItem(LS);msg="Ta clé n'est plus valide."}else{full=r.js;info=r.info}}catch(x){msg="Vérification de ta clé impossible pour le moment : version découverte en attendant."}}
+/* PDF du kit : débloqué par le vérificateur 14 jours après l'achat, marqué à l'e-mail de l'acheteur sur chaque page. */
+async function pdf(btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent="Préparation du PDF…";
+  try{
+    const [enc,key]=await Promise.all([fetch("kit.pdf.enc").then(r=>r.arrayBuffer()),crypto.subtle.importKey("raw",b64(info.pdf),"AES-GCM",false,["decrypt"])]);
+    const u=new Uint8Array(enc),bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));
+    if(!window.PDFLib)await load("pdf-lib.min.js");
+    const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.load(bytes),f=await doc.embedFont(StandardFonts.Helvetica);
+    const t="Licence : "+(info.email||cle)+" · usage personnel";
+    doc.getPages().forEach(pg=>{const {height}=pg.getSize();pg.drawText(t,{x:14,y:height-12,size:6.5,font:f,color:rgb(.45,.45,.45)})});
+    const blob=new Blob([await doc.save()],{type:"application/pdf"}),a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="Kit-Harmonica-Blues-Country.pdf";document.body.append(a);a.click();a.remove();
+    btn.textContent="PDF téléchargé";
+  }catch(x){btn.textContent="Échec, réessaie";btn.disabled=false}
+}
+if(full){run(full);gate.hidden=false;gate.className="gate ok";
+  const jour=info.dispo?new Date(info.dispo).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"";
+  const p=info.pdf?`<button class="pdf" id="gp">Télécharger mon PDF</button>`:(jour?`<span class="soon">Ton PDF à imprimer sera disponible ici le ${esc(jour)}</span>`:"");
+  gate.innerHTML=`<span>Kit complet ouvert · 83 fiches</span>${p}<button class="out" id="go">Retirer la clé de cet appareil</button>`;
+  document.getElementById("go").onclick=()=>{localStorage.removeItem(LS);location.reload()};
+  const gp=document.getElementById("gp");if(gp)gp.onclick=()=>pdf(gp)}
 else{await load("demo.js");demoBar(msg)}
 run(app);
 })();
