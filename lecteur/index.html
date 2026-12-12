@@ -1709,7 +1709,7 @@ if(cle){try{const r=await unlock(cle);if(r.err){localStorage.removeItem(LS);msg=
 let pdfBytes=null;
 async function kitPdf(){ /* PDF complet déchiffré, gardé en mémoire */
   if(pdfBytes)return pdfBytes;
-  const [enc,key]=await Promise.all([fetch("kit.pdf.enc").then(r=>r.arrayBuffer()),crypto.subtle.importKey("raw",b64(info.pdf),"AES-GCM",false,["decrypt"])]);
+  const [enc,key]=await Promise.all([fetch("kit.pdf.enc",{cache:"no-cache"}).then(r=>r.arrayBuffer()),crypto.subtle.importKey("raw",b64(info.pdf),"AES-GCM",false,["decrypt"])]);
   const u=new Uint8Array(enc);pdfBytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));
   if(!window.PDFLib)await load("pdf-lib.min.js");
   return pdfBytes;
