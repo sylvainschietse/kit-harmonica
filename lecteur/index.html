@@ -1382,7 +1382,7 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
    Sans clé valide, le lecteur s'ouvre en version découverte (fiches 01 à 10). */
 (async()=>{
-const API="__VERIF_URL__", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
+const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
 const gate=document.getElementById("gate"), esc=x=>String(x).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 const load=src=>new Promise((ok,ko)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=ko;document.head.append(s)});
 const run=txt=>{const s=document.createElement("script");s.textContent=txt;document.body.append(s)};
