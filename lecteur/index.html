@@ -138,6 +138,9 @@ details.all summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .chip.on{transform:translateY(-3px)}
 .chord{position:absolute;top:56px;font:700 30px "Zilla Slab",serif;color:var(--ink);pointer-events:none}
 .chord.sm{top:6px;font-size:17px;color:var(--mut)}
+.jh{position:absolute;top:94px;font:600 12px/1.35 system-ui,sans-serif;pointer-events:none;color:var(--mut);max-width:calc(var(--bw,200px) - 14px)}
+.jh b{font-weight:600}.jh .b{color:#5c98e0}.jh .d{color:#d9784a}.jh .t{text-decoration:underline 2px #e0a526;text-underline-offset:3px;font-weight:800}
+.jleg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:14px;color:#e8e1d6;margin:2px 0 8px}.jleg:empty{display:none}.jleg b{color:#fff}.jleg .b{color:#8aaeff}.jleg .d{color:#f29b70}.jleg .t{text-decoration:underline 2px #f5c542;text-underline-offset:3px;font-weight:800}.jleg i{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px}
 .lyr{position:absolute;top:106px;font-size:15px;white-space:nowrap;color:var(--mut)}
 .lyr.on{color:var(--ink);font-weight:600}
 .cur{position:absolute;top:26px;bottom:6px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px;pointer-events:none;z-index:2}
@@ -216,7 +219,6 @@ details.acc[open] .chev{transform:rotate(225deg) translate(-2px,-2px)}
 .micnote{margin:14px 0 0;padding:12px 14px;border-radius:10px;border-left:4px solid var(--draw);background:color-mix(in srgb,var(--draw) 9%,var(--card));font-size:15px;max-width:820px}
 @media(max-width:600px){details.acc>summary{padding:10px 12px;gap:12px}.at b{font-size:18px}.at small{font-size:13px}.accb{padding:4px 12px 16px}}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
-
 /* accès acheteurs */
 .gate{background:#1c2a42;color:#f2ece2;font-size:15px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;text-align:center}
 .gate b{color:#e9b04a}
@@ -244,6 +246,7 @@ details.acc[open] .chev{transform:rotate(225deg) translate(-2px,-2px)}
 <p class="instr" id="instr"></p>
 <div class="harp" id="harp" aria-hidden="true"></div>
 <div class="now" aria-live="polite"><b id="nowTab">4</b><span id="nowTxt">Souffler 4, Do</span><span class="nx" id="nextTxt"></span></div>
+<div class="jleg" id="jamLeg" aria-live="off"></div>
 <div class="legend"><span><i class="dot" style="background:var(--blow)"></i>Bleu : souffler (4)</span><span><i class="dot" style="background:var(--draw)"></i>Rouille : aspirer (-4)</span><span id="keyTxt">Harmonica diatonique en Do, accordage Richter</span></div>
 </div>
 </header>
@@ -614,7 +617,7 @@ const chordKey=ns=>(ns[0].draw?"-":"")+ns.map(n=>n.hole).join("");
 function smpManifest(){
  if(SMP.mp)return SMP.mp;
  SMP.mp=fetch("samples/manifest.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null)
-  .then(j=>{if(j&&j.notes&&Object.keys(j.notes).length){SMP.man=j;smpUI();smpPrefetch();if(ctx)smpLoadAll()}}).catch(()=>{});
+  .then(j=>{if(j&&j.notes&&Object.keys(j.notes).length){SMP.man=j;smpUI();smpPrefetch();if(ctx)smpLoadAll()}else SMP.mp=null}).catch(()=>{SMP.mp=null});
  return SMP.mp}
 const smpReady=()=>SMP.on&&SMP.man;
 function smpPick(nt){
@@ -637,7 +640,7 @@ function smpKeysFor(ev){
 function slapKey(ns){if(ns.length!==1)return null;const N=SMP.man.notes,nt=ns[0];let best=null,bd=99;
  for(const [k,e] of Object.entries(N)){if(!k.endsWith("~slap")||(k[0]==="-")!==!!nt.draw)continue;const d=Math.abs(e.midi-nt.midi);if(d<bd){bd=d;best=k}}
  return bd<=5?best:null}
-function smpFetch(k){const e=SMP.man.notes[k];return SMP.raw[k]||(SMP.raw[k]=fetch("samples/"+e.file).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}))}
+function smpFetch(k){const e=SMP.man.notes[k];return SMP.raw[k]||(SMP.raw[k]=fetch("samples/"+e.file).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(err=>{delete SMP.raw[k];throw err}))}
 function smpPrefetch(){if(SMP.man&&song)smpKeysFor(song.ev).forEach(k=>smpFetch(k).catch(()=>{}))}
 function loopPts(b,e){
  const d=b.getChannelData(0),sr=b.sampleRate,n=d.length,f=e.f0||(e.midis?440*2**((e.midis[0]-69)/12):0);if(!f)return null;
@@ -665,7 +668,10 @@ function smpLoad(k){
  if(SMP.buf[k])return Promise.resolve(SMP.buf[k]);
  return smpFetch(k).then(a=>ctx.decodeAudioData(a.slice(0))).then(b=>{const e=SMP.man.notes[k];return SMP.buf[k]={b,e,lp:/~(vib|wah|shake)$/.test(k)?fxLoopPts(b,e):loopPts(b,e)}}).catch(()=>null)}
 function smpEnsure(keys,ms){return Promise.race([Promise.all(keys.map(smpLoad)),new Promise(r=>setTimeout(r,ms))])}
-function smpLoadAll(){if(SMP.all||!SMP.man||!ctx)return;SMP.all=true;Object.keys(SMP.man.notes).forEach(k=>smpLoad(k))}
+function smpLoading(on){const el=$("nowTxt");if(on){el.dataset.was=el.textContent;el.textContent="Chargement des sons d'harmonica…"}else if(el.dataset.was!=null){if(el.textContent.startsWith("Chargement des sons"))el.textContent=el.dataset.was;delete el.dataset.was}}
+function smpLoadAll(){if(SMP.all||!SMP.man||!ctx)return;SMP.all=true;
+ /* d'abord les sons du morceau ouvert, ensuite le reste : sur une connexion lente, ils ne se disputent pas la bande passante */
+ const first=song?smpKeysFor(song.ev):[];Promise.all(first.map(smpLoad)).then(()=>{const rest=Object.keys(SMP.man.notes).filter(k=>!first.includes(k));let i=0;const next=()=>{if(i<rest.length)smpLoad(rest[i++]).then(next)};for(let j=0;j<4;j++)next()})}
 function smpBus(){if(!SMP.sbus){SMP.sbus=ctx.createGain();SMP.sbus.connect(dry);SMP.sbus.connect(conv)}return SMP.sbus}
 /* une source : enregistrement k joué pour sonner comme la note midi m (+ tonalité de l'harmonica) */
 function smpSrc(B,m,t,end,dst,loopOK){
@@ -769,7 +775,16 @@ function kick(t,v){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency
 function snare(t,v){noiseHit(t,v*.45,1800,.16,true);const o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(150,t+.06);
  g.gain.setValueAtTime(v*.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g);g.connect(gb());o.start(t);o.stop(t+.1)}
 function hat(t,v){noiseHit(t,v*.22,7500,.045)}
-function bass(t,midi,dur){const o=ctx.createOscillator(),o2=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),fr=440*2**((midi-69)/12);
+/* Vraie basse : Growlybass de Karoryfer Samples (Squier Jazz Bass), licence CC0, voir samples/basse/SOURCE.txt */
+const BASS={ms:[28,30,33,36,39,42,45,48],buf:{},go:false,rr:0,G:4.4};
+function bassLoad(){if(BASS.go||!ctx)return;BASS.go=true;
+ BASS.ms.forEach(m=>[1,2].forEach(r=>fetch(`samples/basse/b${m}_${r}.mp3`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(a=>ctx.decodeAudioData(a)).then(b=>{BASS.buf[m+"_"+r]=b}).catch(()=>{BASS.go=false})))}
+function bassReal(t,midi,dur,v){
+ const m=BASS.ms.reduce((a,b)=>Math.abs(b-midi)<Math.abs(a-midi)?b:a),r=(BASS.rr++%2)+1,B=BASS.buf[m+"_"+r]||BASS.buf[m+"_"+(3-r)];if(!B)return false;
+ const s=ctx.createBufferSource(),g=ctx.createGain(),end=t+Math.min(dur,B.duration-.05);s.buffer=B;s.playbackRate.value=2**((midi-m)/12);
+ g.gain.setValueAtTime(BASS.G*(v||1),t);g.gain.setValueAtTime(BASS.G*(v||1),Math.max(t,end-.06));g.gain.linearRampToValueAtTime(0,end);
+ s.connect(g);g.connect(gb());s.start(t);s.stop(end+.02);return true}
+function bass(t,midi,dur,v){if(bassReal(t,midi,dur,v))return;midi+=12;const o=ctx.createOscillator(),o2=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),fr=440*2**((midi-69)/12);
  o.type="triangle";o2.type="sine";o.frequency.value=fr;o2.frequency.value=fr;f.type="lowpass";f.frequency.value=700;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.01);g.gain.setTargetAtTime(.28,t+.02,.15);g.gain.setTargetAtTime(0,t+dur-.04,.03);
  o.connect(f);o2.connect(f);f.connect(g);g.connect(gb());[o,o2].forEach(x=>{x.start(t);x.stop(t+dur+.2)})}
@@ -782,8 +797,12 @@ function beatFx(beat,t,k){
   for(let j=0;j<G.sub;j++){const i=bi*G.sub+j,tt=t+j/G.sub*k;
    const kc=G.kick[i],sc=G.snare[i],hc=G.hat[i];
    if(VEL[kc])kick(tt,VEL[kc]);if(VEL[sc])snare(tt,VEL[sc]);if(VEL[hc])hat(tt,VEL[hc])}}
- if(song.chords&&G&&(r===0||r===2)){const bar=Math.floor(Math.round(rel)/bpb),ch=song.chords[((bar%song.chords.length)+song.chords.length)%song.chords.length];if(!ch)return;const root=(NOTE[ch]||43)+key>52?(NOTE[ch]||43)+key-12:(NOTE[ch]||43)+key;
-  bass(t,r===0?root:root+7,k*1.9)}
+ if(song.chords&&G){const bar=Math.floor(Math.round(rel)/bpb),ch=song.chords[((bar%song.chords.length)+song.chords.length)%song.chords.length];if(!ch)return;
+  /* ligne de basse : vraie basse dans son registre (La1 à Sol#2), motif selon le style */
+  const pc=((NOTE[ch]||43)+key)%12,root=33+((pc-9+12)%12),mi=/m(?!aj)/.test(ch.replace(/^[A-G][b#]?/,"")),t3=mi?3:4;
+  const P=acc==="shuffle"?(bar%2?[10,9,7,t3]:[0,t3,7,9]):acc==="train"?[0,7,0,7]:acc==="country"?[0,7,0,7]:[0,null,7,null];
+  const iv=bpb===4?P[r]:(r===0?0:r===2?7:null);if(iv==null)return;let n=root+iv;if(n>50)n-=12;
+  bass(t,n,k*(acc==="rock"?1.9:acc==="train"?.8:.92),r===0?1:.8)}
 }
 /* Horloge entendue : le temps audio qui sort vraiment des haut-parleurs (latence et calage compris) */
 function heard(){
@@ -810,6 +829,26 @@ function range(){
 }
 
 /* ---------- Harmonica ---------- */
+/* Jam : trous de l'accord de la mesure et de la tonique (harmonica en Do de référence, les trous ne changent pas avec la tonalité) */
+const QUAL={"7":[0,4,7,10],"m":[0,3,7],"":[0,4,7],"m7":[0,3,7,10]};
+function chordPcs(c){const m=c&&c.match(/^([A-G][b#]?)(.*)$/);if(!m)return [];const r=EN.indexOf(m[1]);return (QUAL[m[2]]||QUAL[""]).map(x=>(r+x)%12)}
+function chordHoles(c,ton){const pc=chordPcs(c),b=[],d=[];
+ for(let h=1;h<=10;h++){if(pc.includes(BLOW[h]%12))b.push({h,t:BLOW[h]%12===ton});if(pc.includes(DRAW[h]%12))d.push({h,t:DRAW[h]%12===ton})}
+ return {b,d,root:pc[0]}}
+function jamChord(){if(!song.jam||!song.chords)return "";const bi=Math.floor((pos-song.pickup)/song.bpb);return song.chords[((Math.max(0,bi)%song.chords.length)+song.chords.length)%song.chords.length]}
+function jamHolesHtml(c){const H=chordHoles(c,song.jamTon),f=(q,dr)=>`<span class="${dr?"d":"b"}${q.t?" t":""}">${dr?"-":""}${q.h}</span>`;
+ return H.b.map(q=>f(q,0)).join(" ")+(H.b.length&&H.d.length?" · ":"")+H.d.map(q=>f(q,1)).join(" ")}
+let jamLit="";
+function jamLight(){const c=jamChord(),sig=c+"|"+song.id;
+ for(let i=1;i<=10;i++){const b=$("hb"+i),d=$("hd"+i);if(!b)return;if(!song.jam){b.style.display=d.style.display="none";continue}}
+ if(!song.jam){jamLit="";const el=$("jamLeg");if(el&&el.innerHTML)el.innerHTML="";return}
+ if(sig===jamLit)return;jamLit=sig;const H=chordHoles(c,song.jamTon);
+ for(let i=1;i<=10;i++){const b=$("hb"+i),d=$("hd"+i);b.style.display=d.style.display="none";b.removeAttribute("stroke");d.removeAttribute("stroke")}
+ const mark=(el,q)=>{el.style.display="";if(q.t){el.setAttribute("stroke","#f5c542");el.setAttribute("stroke-width","3.5")}};
+ H.b.forEach(q=>mark($("hb"+q.h),q));H.d.forEach(q=>mark($("hd"+q.h),q));
+ const tn=NAMES[(song.jamTon+key+120)%12],tb=[],td=[];for(let h=1;h<=10;h++){if(BLOW[h]%12===song.jamTon)tb.push(h);if(DRAW[h]%12===song.jamTon)td.push("-"+h)}
+ const el=$("jamLeg");if(el)el.innerHTML=`<span><i style="background:#8aaeff"></i>souffle</span><span><i style="background:#f29b70"></i>aspire</span><span><i style="border:3px solid #f5c542;width:8px;height:8px"></i>tonique (${tn}) : ${[...tb,...td].join(" ")}</span><span>Accord en cours <b>${chordFr(c)}</b> : ${jamHolesHtml(c)}</span>`;
+}
 function drawHarp(){
  const W=1000,x0=95,hw=58,gap=81;
  let s=`<svg viewBox="0 0 ${W} 210"><defs><linearGradient id="chr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1ec"/><stop offset=".45" stop-color="#b9b4ad"/><stop offset=".55" stop-color="#8f8a84"/><stop offset="1" stop-color="#d9d5cf"/></linearGradient>
@@ -821,7 +860,8 @@ function drawHarp(){
  <path d="M46 30h908" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>`;
  for(let i=1;i<=10;i++){const x=x0+(i-1)*gap-hw/2;
   s+=`<text x="${x+hw/2}" y="62" text-anchor="middle" font-family="Zilla Slab,Georgia,serif" font-weight="700" font-size="26" fill="#4a4540">${i}</text>
-  <rect id="h${i}" x="${x}" y="86" width="${hw}" height="38" rx="6" fill="#0b1322" stroke="#2c3d5a" stroke-width="2"/>`}
+  <rect id="h${i}" x="${x}" y="86" width="${hw}" height="38" rx="6" fill="#0b1322" stroke="#2c3d5a" stroke-width="2"/>
+  <circle id="hb${i}" cx="${x+hw/2}" cy="96" r="6.5" fill="#8aaeff" style="display:none"/><circle id="hd${i}" cx="${x+hw/2}" cy="114" r="6.5" fill="#f29b70" style="display:none"/>`}
  s+=`</svg>`;$("harp").innerHTML=s;
 }
 function lightHarp(e,nx){
@@ -830,6 +870,7 @@ function lightHarp(e,nx){
  if(!e&&song.scale)song.scale.split(" ").forEach(t=>{const d=t[0]==="-",r=$("h"+parseInt(t.replace("-",""),10));r.setAttribute("fill",d?"#5a2a14":"#1d3a7a");r.setAttribute("stroke",d?"#f29b70":"#8aaeff")});
  if(nx&&nx.notes)nx.notes.forEach(q=>$("h"+q.hole).setAttribute("stroke",q.draw?"#d9784a":"#5c98e0"));
  if(e&&e.notes)e.notes.forEach(q=>{const r=$("h"+q.hole);r.setAttribute("fill",q.draw?"#b4501f":"#1f63b8");r.setAttribute("stroke","#fff")});
+ jamLight();
 }
 function desc(e){
  if(e.kind==="clap")return "Tape dans tes mains";
@@ -862,7 +903,8 @@ function layout(){
  lines.forEach((L,li)=>{
   h+=`<div class="line" data-l="${li}"${mode==="roll"?` style="width:${(L.b-L.a)*ppb+40}px"`:""}>`;
   L.bars.forEach((b,k)=>{const x=(b.a-L.a)*ppb,len=b.b-b.a,off=b.n===0?song.bpb-len:0;
-   {const ch=b.n>0&&song.chords?song.chords[(b.n-1)%song.chords.length]:"";if(ch)h+=`<div class="chord${song.ev.length?" sm":""}" style="left:${x+(song.ev.length?40:8)}px">${chordFr(ch)}</div>`}
+   {const ch=b.n>0&&song.chords?song.chords[(b.n-1)%song.chords.length]:"";if(ch)h+=`<div class="chord${song.ev.length?" sm":""}" style="left:${x+(song.ev.length?40:8)}px">${chordFr(ch)}</div>`;
+    if(ch&&song.jam)h+=`<div class="jh" style="left:${x+8}px;--bw:${(b.b-b.a)*ppb}px">${jamHolesHtml(ch)}</div>`}
    h+=`<div class="bar${b.n===0?" pk":""}${k===L.bars.length-1?" end":""}" data-n="${b.n}" style="left:${x}px;width:${len*ppb}px">${b.n?`<button data-bar="${b.n}" aria-label="Mesure ${b.n}">${b.n}</button>`:""}</div>`;
    for(let j=0;j<len-1e-6;j+=half?.5:1){const pos=off+j,whole=Math.abs(pos-Math.round(pos))<1e-6,xx=x+j*ppb;
     if(j>0&&whole)h+=`<div class="beat" style="left:${xx}px"></div>`;
@@ -912,7 +954,7 @@ function render(){
  $("nowTab").textContent=counting?Math.max(1,Math.ceil((countUntil-hn)/spb())):(e?(hidNow()?"?":e.txt):"·");
  $("nowTab").style.color=counting||!e||hidNow()||e.kind==="clap"||e.kind==="guide"?"#f2ece2":(e.draw?"#f29b70":"#8aaeff");
  $("mbNow").textContent=$("nowTab").textContent;$("mbNow").style.color=$("nowTab").style.color;
- $("nowTxt").textContent=counting?"Prépare-toi":(e?(hidNow()?"Écoute, puis cherche la note":desc(e)):song.scaleTxt||"Silence");
+ $("nowTxt").textContent=counting?"Prépare-toi":(e?(hidNow()?"Écoute, puis cherche la note":desc(e)):song.scaleTxt||(song.jam?"Improvise sur les trous allumés":"Silence"));
  if(song.chords&&!song.ev.length&&!counting){const bi=Math.min(song.chords.length-1,Math.floor((pos-song.pickup)/song.bpb));$("nowTab").textContent=chordFr(song.chords[Math.max(0,bi)]);$("nowTab").style.color="#f2ece2"}
  $("nextTxt").textContent=nx&&!hidNow()?"Ensuite : "+nx.txt:"";
  const tt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -923,10 +965,12 @@ function render(){
 function grid(b){return song.pickup+Math.ceil(b-song.pickup-1e-6)}
 function firstIdx(b){const i=song.ev.findIndex(e=>e.b>=b-1e-6);return i<0?song.ev.length:i}
 function play(){
- audio();ctx.resume?.();applySound();
+ audio();ctx.resume?.();applySound();if(song.chords)bassLoad();
+ /* vrais sons : on attend la liste des enregistrements puis ceux du morceau (8 s au plus), sinon les premières notes partiraient en synthé */
+ if(SMP.on&&!SMP.man&&!SMP.gaveUp){SMP.want=true;if(!SMP.wait){smpLoading(true);SMP.wait=Promise.race([smpManifest(),new Promise(r=>setTimeout(r,8000))]).finally(()=>{SMP.wait=null;if(!SMP.man)SMP.gaveUp=1;if(SMP.want&&!playing)play();else smpLoading(false)})}return}
  if(smpReady()){SMP.want=true;const miss=smpKeysFor(song.ev).filter(k=>!SMP.buf[k]);
-  if(miss.length){if(!SMP.wait)SMP.wait=smpEnsure(miss,2500).finally(()=>{SMP.wait=null;if(SMP.want&&!playing)play()});return}
-  smpLoadAll()}
+  if(miss.length&&!SMP.waited){if(!SMP.wait){smpLoading(true);SMP.wait=smpEnsure(miss,8000).finally(()=>{SMP.wait=null;SMP.waited=1;if(SMP.want&&!playing)play();else smpLoading(false)})}return}
+  SMP.waited=0;smpLoading(false);smpLoadAll()}
  const [ra,rb]=range();if(rb-ra<=0)return;
  let start=(pos>=ra&&pos<rb-1e-3)?pos:ra;
  /* les clics et la batterie tombent sur la grille des temps de la mesure (levée comprise) */
@@ -1347,7 +1391,7 @@ function jamInfo(){const J=JAMS[$("jamGrid").value],root=+$("jamKey").value;let 
 ["jamKey","jamGrid","jamGrv"].forEach(id=>$(id).onchange=jamInfo);
 $("jamGo").onclick=()=>{const J=JAMS[$("jamGrid").value],k=jamInfo(),g=$("jamGrv").value,root=+$("jamKey").value,F={n:0,t:"Jam blues",ex:[],nav:[]};
  const s={id:"jam",custom:1,jam:1,F,i:0,nn:"00",fiche:"Jam",title:`Jam blues en ${NAMES[root]}${J===JAMS.minor?" mineur":""}`,name:"La grille",txt:`${J.n}, ${GRV[g].toLowerCase()}. Improvise par-dessus avec un harmonica en ${NAMES[(k+12)%12]} (${J.pos}) : ${PART(J.sc)}.`,ok:"tu retombes sur la tonique au début de chaque grille.",
-  bpm:+$("jamBpm").value||90,bpb:4,pickup:0,unit:1,start:100,key:k,acc:g,swing:g==="shuffle"?1:0,reps:0,chords:J.ch,data:"",ev:[],total:J.ch.length*4};
+  bpm:+$("jamBpm").value||90,bpb:4,pickup:0,unit:1,start:100,key:k,acc:g,swing:g==="shuffle"?1:0,reps:0,chords:J.ch,jamTon:J.ton,data:"",ev:[],total:J.ch.length*4};
  const i=SONGS.findIndex(x=>x.id==="jam");if(i>=0)SONGS[i]=s;else SONGS.push(s);
  if(location.hash==="#jam")fromHash();else location.hash="jam";scrollTo({top:0,behavior:reduce?"auto":"smooth"})};
 jamInfo();

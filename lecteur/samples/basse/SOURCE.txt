@@ -1,0 +1,4 @@
+Basse : Growlybass de Karoryfer Samples (Squier Jazz Bass), v1.002.
+Licence : CC0 1.0 (domaine public), voir LICENSE-CC0.txt. Readme : "Royalty-free for all commercial and non-commercial use."
+Source : https://github.com/sfzinstruments/karoryfer.growlybass (release v1.002), téléchargé le 12/12/2026.
+Prises utilisées : sustain/<note>_f_rr1 et rr2, coupées à 2,2 s, normalisées, MP3 96 kb/s. Fichier bNN = note MIDI réelle NN (les noms Growlybass sont écrits une octave au-dessus du son réel, comme une partition de basse).
