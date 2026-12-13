@@ -447,7 +447,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 $("comb").innerHTML=BLOW.map((b,i)=>`<div class="hole"><button class="b" data-h="${i+1}" aria-label="Trou ${i+1} soufflé, ${nm(b)}">${nm(b)}</button><em>${i+1}</em><button class="d" data-h="-${i+1}" aria-label="Trou ${i+1} aspiré, ${nm(DRAW[i])}">${nm(DRAW[i])}</button></div>`).join("");
 
-const lane=["6","5","6","-6","6","6","-5","6","-6"];
+const lane=["1","-1","-1","2","2","-3","1","2","-2"];
 $("lane").innerHTML=lane.map((h,i)=>`<i class="${h.startsWith("-")?"d":""}${i===3?" now":""}">${h}</i>`).join("");
 
 $("route").innerHTML=STEPS.map((s,k)=>{const items=[];const ns=[];for(let n=s[1];n<=s[2];n++)if(n>73||FICHES[n])ns.push(n);for(const n of ns){const so=null;if(n>73){if(n===74)items.push(`<li>Fiches 74 à 83 : blue notes, intervalles, positions, solfège, rythme. Le détail fiche par fiche est en cours d'écriture.</li>`);continue}items.push(so?`<li class="song"><b>${String(n).padStart(2,"0")}</b>Morceau : ${so[1]}</li>`:`<li><b>${String(n).padStart(2,"0")}</b>${cap(FICHES[n]||"")}</li>`)}return `<div class="st"><div class="n">${k+1}</div><h3>${s[0]}${k===5?'<span class="new">Nouveau</span>':''}</h3><div class="r">Fiches ${String(ns[0]).padStart(2,"0")} à ${String(ns[ns.length-1]).padStart(2,"0")} · ${ns.length} fiches</div><p>${s[3]}</p><details><summary>Voir les fiches</summary><ol>${items.join("")}</ol></details></div>`}).join("");
