@@ -1786,7 +1786,7 @@ function audSet(){const A=song.audio;if(!A)return null;let v=key!==0?null:tempo=
 const STR={node:null,file:null,ok:null,p:null,g:null};
 function strNode(){if(STR.node)return Promise.resolve(STR.node);if(STR.p)return STR.p;audio();
  const lib=window.SignalsmithStretch?Promise.resolve():new Promise((ok,ko)=>{const e=document.createElement("script");e.src="lib/signalsmith-stretch.js";e.onload=ok;e.onerror=ko;document.head.appendChild(e)});
- return STR.p=lib.then(()=>SignalsmithStretch(ctx,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]})).then(n=>{STR.g=ctx.createGain();n.connect(STR.g);STR.g.connect(ctx.destination);STR.node=n;STR.ok=true;return n})
+ return STR.p=lib.then(()=>SignalsmithStretch(ctx,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]})).then(n=>{STR.g=ctx.createGain();n.connect(STR.g);STR.g.connect(ctx.destination);STR.an=ctx.createAnalyser();STR.an.fftSize=2048;STR.g.connect(STR.an);STR.node=n;STR.ok=true;return n})
   .catch(e=>{STR.ok=false;throw e}).finally(()=>{STR.p=null})}
 function strReady(S){return !S.stretch||(STR.node&&STR.file===S.file)}
 function audPrep(S){return audLoad(S.file).then(B=>{if(!S.stretch)return;return strNode().then(n=>{if(STR.file===S.file)return;STR.file=null;
@@ -1798,7 +1798,14 @@ function audStart(when,start,ra,rb){const S=audSet();if(!S)return;const B=AUD.bu
   STR.g.gain.value=(A.gain||1)*(S.full?snd.vol*1.4:.4+snd.drums*.85);
   n.schedule({active:false,output:ctx.currentTime});
   n.schedule({active:true,output:Math.max(ctx.currentTime,when-Math.min(0,p0)/S.k),input:Math.max(0,p0),rate:S.k,semitones:S.semi||0,loopStart:Math.max(0,off+ra*sp),loopEnd:Math.min(B.duration,off+rb*sp)});
-  AUD.src={str:true,full:S.full};return}
+  const t0=Math.max(ctx.currentTime,when-Math.min(0,p0)/S.k),ip=Math.max(0,p0),src={str:true,full:S.full};AUD.src=src;
+  /* filet de sécurité : sur certains téléphones l'étirement en direct reste muet. Si l'enregistrement a du son à cet endroit
+     mais que la sortie reste à zéro, on abandonne l'étirement et le lecteur reprend ses propres sons. */
+  setTimeout(()=>{if(AUD.src!==src||!playing)return;const a=new Float32Array(STR.an.fftSize);STR.an.getFloatTimeDomainData(a);
+   const out=Math.sqrt(a.reduce((q,x)=>q+x*x,0)/a.length),d=B.getChannelData(0),c=Math.floor((ip+.9*S.k)*B.sampleRate),w=Math.floor(.05*B.sampleRate);
+   let e=0,m=0;for(let i=Math.max(0,c-w);i<Math.min(d.length,c+w);i++){e+=d[i]*d[i];m++}
+   if(m&&Math.sqrt(e/m)>.003&&out<1e-5){STR.ok=false;console.warn("Étirement muet : retour au son du lecteur");restartIfPlaying(()=>{})}},Math.max(0,(t0+.9-ctx.currentTime)*1000));
+  return}
  const A=song.audio,sp=60/A.bpm/S.k,off=A.offset/S.k,src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=B;
  src.loop=true;src.loopStart=Math.max(0,off+ra*sp);src.loopEnd=Math.min(B.duration,off+rb*sp);
  g.gain.value=(A.gain||1)*(S.full?snd.vol*1.4:.4+snd.drums*.85);src.connect(g);g.connect(ctx.destination);
@@ -1855,6 +1862,9 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 <script>
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
    Sans clé valide, le lecteur s'ouvre en version découverte (10 premières fiches). */
+/* Mise à jour : GitHub Pages garde la page 10 min en cache ; si une version plus récente est en ligne, on recharge sur une URL neuve. */
+const BUILD="mxm9tnuc";
+(async()=>{try{const v=(await fetch("version.json",{cache:"no-store"}).then(r=>r.json())).v;if(v&&v!==BUILD&&!sessionStorage.getItem("kitV"+v)){sessionStorage.setItem("kitV"+v,"1");location.replace(location.pathname+"?v="+v+location.hash)}}catch(e){}})();
 (async()=>{
 const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
 const gate=document.getElementById("gate"), esc=x=>String(x).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
@@ -1916,7 +1926,7 @@ window.KITPDF={
   async download(n){
     const b=document.getElementById("pdfBtn"),old=b&&b.textContent;if(b){b.disabled=true;b.textContent="Préparation…"}
     try{
-      if(!pages)pages=(await fetch("pdf-pages.json").then(r=>r.json())).fiches;
+      if(!pages)pages=(await fetch("pdf-pages.json",{cache:"no-cache"}).then(r=>r.json())).fiches;
       const nums=pages[n];if(!nums)throw new Error("pages");
       const src=await PDFLib_load(await kitPdf()),doc=await PDFLib.PDFDocument.create();
       (await doc.copyPages(src,nums.map(p=>p-1))).forEach(p=>doc.addPage(p));
@@ -1931,7 +1941,7 @@ if(full){run(full);gate.hidden=false;gate.className="gate ok";
   gate.innerHTML=`<span>Kit complet ouvert · 75 fiches</span>${p}<button class="out" id="go">Retirer la clé de cet appareil</button>`;
   document.getElementById("go").onclick=()=>{localStorage.removeItem(LS);location.reload()};
   const gp=document.getElementById("gp");if(gp)gp.onclick=()=>pdf(gp)}
-else{await load("demo.js");demoBar(msg)}
+else{await load("demo.js?v="+BUILD);demoBar(msg)}
 run(app);
 })();
 </script>
