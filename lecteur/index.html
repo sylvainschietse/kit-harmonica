@@ -224,7 +224,7 @@ details.all summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .now{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline;justify-content:center;min-height:56px}
 .now b{font:700 clamp(28px,4vw,40px) "Zilla Slab",serif}
 .now span{color:#c9c1b4}
-@media (max-width:600px){#nowTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}}
+@media (max-width:700px){.now{height:76px;min-height:76px;overflow:hidden;align-content:center;row-gap:2px}#nowTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:68vw}.now .nx{flex-basis:100%;text-align:center;height:1.3em;line-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .now .nx{font-size:15px}
 .legend{display:flex;gap:18px;justify-content:center;font-size:14px;color:#c9c1b4;flex-wrap:wrap}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
@@ -1867,7 +1867,7 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
    Sans clé valide, le lecteur s'ouvre en version découverte (10 premières fiches). */
 /* Mise à jour : GitHub Pages garde la page 10 min en cache ; si une version plus récente est en ligne, on recharge sur une URL neuve. */
-const BUILD="mxma4ybj";
+const BUILD="mxmbntev";
 (async()=>{try{const v=(await fetch("version.json",{cache:"no-store"}).then(r=>r.json())).v;if(v&&v!==BUILD&&!sessionStorage.getItem("kitV"+v)){sessionStorage.setItem("kitV"+v,"1");location.replace(location.pathname+"?v="+v+location.hash)}}catch(e){}})();
 (async()=>{
 const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
