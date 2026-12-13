@@ -1162,7 +1162,7 @@ function play(){
  if(smpReady()){SMP.want=true;const miss=smpKeysFor(song.ev).filter(k=>!SMP.buf[k]);
   if(miss.length&&!SMP.waited){if(!SMP.wait){smpLoading(true);SMP.wait=smpEnsure(miss,8000).finally(()=>{SMP.wait=null;SMP.waited=1;if(SMP.want&&!playing)play();else smpLoading(false)})}return}
   SMP.waited=0;smpLoading(false);smpLoadAll()}
- if(song.audio){const S=audSet();if(S&&!AUD.buf[S.file]){if(!AUD.wait){AUD.want=true;const el=$("nowTxt");el.textContent="Chargement de l'enregistrement…";AUD.wait=audLoad(S.file).catch(()=>{}).finally(()=>{AUD.wait=null;el.textContent="";if(AUD.want&&!playing)play()})}return}}
+ if(song.audio){const S=audSet();if(S&&!(AUD.buf[S.file]&&strReady(S))){if(!AUD.wait){AUD.want=true;const el=$("nowTxt");el.textContent="Chargement de l'enregistrement…";AUD.wait=audPrep(S).catch(()=>{}).finally(()=>{AUD.wait=null;el.textContent="";if(AUD.want&&!playing)play()})}return}}
  AUD.want=false;
  const [ra,rb]=range();if(rb-ra<=0)return;
  let start=(pos>=ra&&pos<rb-1e-3)?pos:ra;
@@ -1728,18 +1728,33 @@ const trkChord=(c,n)=>{const m=c.match(/^([A-G][b#]?)(.*)$/);if(!m)return c;cons
 /* ---------- Morceaux avec audio enregistré (Suno) ----------
    x.audio = {bpm, offset (s : temps 0 de la tablature dans le fichier), full (avec harmonica), backing (sans), slow:{"75":{full,backing}}}
    Mélodie allumée : on joue la version avec le vrai harmonica (le lecteur se tait) ; éteinte : l'accompagnement seul.
-   Autre tempo sans version préparée, ou harmonica dans une autre tonalité que Do : retour au son du lecteur. */
+   Autre tempo sans version préparée : étirement en direct (STR). Harmonica dans une autre tonalité que Do : retour au son du lecteur. */
 const AUD={buf:{},loading:{},src:null};
-function audSet(){const A=song.audio;if(!A||key!==0)return null;const v=tempo===100?A:(A.slow||{})[String(tempo)];if(!v)return null;
- const f=melOn&&v.full?v.full:v.backing;return f?{file:f,full:melOn&&!!v.full,k:tempo/100}:null}
+function audSet(){const A=song.audio;if(!A||key!==0)return null;let v=tempo===100?A:(A.slow||{})[String(tempo)],st=false;
+ if(!v){if(STR.ok===false||tempo<50||tempo>150)return null;v=A;st=true}
+ const f=melOn&&v.full?v.full:v.backing;return f?{file:f,full:melOn&&!!v.full,k:tempo/100,stretch:st}:null}
+/* Étirement en direct (Signalsmith Stretch, MIT, lib/) : change le tempo sans changer la hauteur. */
+const STR={node:null,file:null,ok:null,p:null,g:null};
+function strNode(){if(STR.node)return Promise.resolve(STR.node);if(STR.p)return STR.p;audio();
+ const lib=window.SignalsmithStretch?Promise.resolve():new Promise((ok,ko)=>{const e=document.createElement("script");e.src="lib/signalsmith-stretch.js";e.onload=ok;e.onerror=ko;document.head.appendChild(e)});
+ return STR.p=lib.then(()=>SignalsmithStretch(ctx,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]})).then(n=>{STR.g=ctx.createGain();n.connect(STR.g);STR.g.connect(ctx.destination);STR.node=n;STR.ok=true;return n})
+  .catch(e=>{STR.ok=false;throw e}).finally(()=>{STR.p=null})}
+function strReady(S){return !S.stretch||(STR.node&&STR.file===S.file)}
+function audPrep(S){return audLoad(S.file).then(B=>{if(!S.stretch)return;return strNode().then(n=>{if(STR.file===S.file)return;STR.file=null;
+ return n.dropBuffers().then(()=>{const ch=[];for(let c=0;c<B.numberOfChannels;c++)ch.push(B.getChannelData(c).slice());if(ch.length<2)ch.push(ch[0].slice());return n.addBuffers(ch)}).then(()=>{STR.file=S.file})})})}
 function audLoad(f){if(AUD.buf[f])return Promise.resolve(AUD.buf[f]);if(AUD.loading[f])return AUD.loading[f];audio();
  return AUD.loading[f]=fetch("samples/morceaux/"+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ctx.decodeAudioData(a)).then(b=>AUD.buf[f]=b).finally(()=>{delete AUD.loading[f]})}
-function audStart(when,start,ra,rb){const S=audSet();if(!S)return;const B=AUD.buf[S.file];if(!B)return;audStop();
+function audStart(when,start,ra,rb){const S=audSet();if(!S)return;const B=AUD.buf[S.file];if(!B||!strReady(S))return;audStop();
+ if(S.stretch){const A=song.audio,sp=60/A.bpm,off=A.offset,n=STR.node,p0=off+start*sp;
+  STR.g.gain.value=(A.gain||1)*(S.full?snd.vol*1.4:.4+snd.drums*.85);
+  n.schedule({active:false,output:ctx.currentTime});
+  n.schedule({active:true,output:Math.max(ctx.currentTime,when-Math.min(0,p0)/S.k),input:Math.max(0,p0),rate:S.k,semitones:0,loopStart:Math.max(0,off+ra*sp),loopEnd:Math.min(B.duration,off+rb*sp)});
+  AUD.src={str:true,full:S.full};return}
  const A=song.audio,sp=60/A.bpm/S.k,off=A.offset/S.k,src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=B;
  src.loop=true;src.loopStart=Math.max(0,off+ra*sp);src.loopEnd=Math.min(B.duration,off+rb*sp);
  g.gain.value=(A.gain||1)*(S.full?snd.vol*1.4:.4+snd.drums*.85);src.connect(g);g.connect(ctx.destination);
  const p0=off+start*sp;src.start(Math.max(ctx.currentTime,when-Math.min(0,p0)),Math.max(0,p0));AUD.src={src,g,full:S.full}}
-function audStop(){if(AUD.src){try{AUD.src.src.stop()}catch(e){}AUD.src=null}}
+function audStop(){if(AUD.src){try{AUD.src.str?STR.node.schedule({active:false,output:ctx.currentTime}):AUD.src.src.stop()}catch(e){}AUD.src=null}}
 function jamTrk(){const v=$("jamSrc").value;return TRK.list.find(t=>t.id===v)||null}
 function jamSrcUI(){const has=TRK.list.length>0;$("jamSrc").hidden=$("jamSrcL").hidden=!has;if(!has)return;
  const cur=$("jamSrc").value;$("jamSrc").innerHTML=`<option value="">Batterie et basse du lecteur</option>`+TRK.list.map(t=>`<option value="${esc(t.id)}">${esc(t.label)} · ${t.bpm} BPM</option>`).join("");
