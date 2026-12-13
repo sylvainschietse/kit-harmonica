@@ -224,7 +224,11 @@ details.all summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .now{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline;justify-content:center;min-height:56px}
 .now b{font:700 clamp(28px,4vw,40px) "Zilla Slab",serif}
 .now span{color:#c9c1b4}
-.edit{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.edit textarea{width:100%;box-sizing:border-box;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.edtools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.edtools .ib{margin:0}.edit .err{color:#d9534f;font-weight:600}
+.edit{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.edit textarea{width:100%;box-sizing:border-box;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.edbar .ib,.edrow .ib{margin:0}.edbar{display:flex;flex-wrap:wrap;gap:6px}.edtxt{margin-top:6px}
+.edpan{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card);color:var(--ink);border-top:2px solid var(--line);box-shadow:0 -8px 24px #0006;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:46vh;overflow:auto}.edpan .ib{min-height:32px;padding:4px 10px;font-size:14px}
+.edhd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.edhd b{font:700 26px "Zilla Slab",serif}.edhd span{flex:1;color:var(--mut);font-size:14px}
+.edrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.edrow>span{font-size:13px;color:var(--mut);min-width:3.2em}.edrow .ib[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+body.editing .chip{cursor:grab}body.editing .chip.sel{outline:3px solid #f5c542;outline-offset:2px;touch-action:none;z-index:3}body.editing .chip.sel:not(.sm)::after{content:"";position:absolute;right:0;top:0;bottom:0;width:12px;background:#f5c54299;border-radius:0 9px 9px 0}body.editing{padding-bottom:40vh}.edit .err{color:#d9534f;font-weight:600}
 .jamv{display:none;background:var(--stage);color:#f2ece2;border-radius:14px;padding:22px 14px 18px;text-align:center;margin:0 0 10px}
 body.jamon .jamv{display:block}body.jamon #sheet,body.jamon .now{display:none}
 .jamv h3{font:700 clamp(28px,6vw,40px) "Zilla Slab",serif;margin:0}.jamv .jvs{margin:2px 0 16px;color:#c9c1b4}
@@ -429,11 +433,18 @@ body.noex #lecteur,body.noex #sheet,body.noex main>section.band:first-child,body
 <button class="ib" id="fsBtn" aria-label="Plein écran"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Plein écran</button>
 </div>
 <div class="edit" id="edit" hidden>
-<p class="hint" style="margin:0 0 8px">Une note par mot, mesures séparées par « | ». 4 = souffler, -4 = aspirer, -4' = bend, chaque — ajoute un temps, :0.5 fixe la durée, r = silence. Place le curseur sur une note, puis touche une technique :</p>
-<div class="edtools" id="edTools"><button class="ib" data-fx="scoop" title="La note démarre un peu plus bas et monte">↗ Par en dessous</button><button class="ib" data-fx="fall" title="La note retombe à la fin">↘ Chute</button><button class="ib" data-tr="gliss" title="Glissé depuis 2 trous plus bas">Glissé</button><button class="ib" data-tr="bend" title="Bend attaqué : la note part bendée et remonte">Bend attaqué</button><button class="ib" data-fx="vib">Vibrato</button><button class="ib" data-fx="trem4">Trémolo</button><button class="ib" data-fx="shake">Shake</button><button class="ib" data-fx="wah">Wah</button><button class="ib" data-fx="growl">Growl</button><button class="ib" data-tr="clear" title="Enlever les techniques de la note">Sans technique</button></div>
-<textarea id="editTxt" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<p class="hint" style="margin:0 0 8px"><b>Mode modification.</b> Touche une note pour la choisir. Ensuite, fais-la glisser pour la déplacer, ou tire son bord droit pour l'allonger ou la raccourcir. Les boutons en bas changent le trou, la durée et les techniques.</p>
+<div class="grp edbar"><button class="ib" id="edUndoStep">↶ Annuler</button><button class="ib" id="edAdd">＋ Ajouter une note</button><button class="ib" id="editUndo">Revenir à l'original</button><button class="ib" id="editSend">Envoyer mes corrections</button><button class="ib" id="editClose">Terminer</button></div>
 <p class="hint" id="editMsg" aria-live="polite" style="margin:6px 0"></p>
-<div class="grp"><button class="ib" id="editUndo">Revenir à l'original</button><button class="ib" id="editSend">Envoyer mes corrections</button><button class="ib" id="editClose">Fermer</button></div>
+<details class="edtxt"><summary class="hint">Modifier en texte (avancé)</summary><textarea id="editTxt" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></details>
+</div>
+<div class="edpan" id="edPan" hidden>
+<div class="edhd"><b id="edNote">-4</b><span id="edInfo"></span><button class="ib" id="edX" aria-label="Fermer">✕</button></div>
+<div class="edrow"><span>Trou</span><button class="ib" data-a="h-">◀</button><button class="ib" data-a="h+">▶</button><button class="ib" data-a="dir">Souffler / aspirer</button><button class="ib" data-a="bend">Bend</button></div>
+<div class="edrow"><span>Durée</span><button class="ib" data-a="d-">− ¼</button><button class="ib" data-a="d+">+ ¼</button><span>Place</span><button class="ib" data-a="m-">◀ ¼</button><button class="ib" data-a="m+">▶ ¼</button></div>
+<div class="edrow edfx"><button class="ib" data-fx="scoop">↗ Par en dessous</button><button class="ib" data-fx="fall">↘ Chute</button><button class="ib" data-a="gliss">Glissé</button><button class="ib" data-a="battack">Bend attaqué</button><button class="ib" data-fx="vib">Vibrato</button><button class="ib" data-fx="trem4">Trémolo</button><button class="ib" data-fx="shake">Shake</button><button class="ib" data-fx="wah">Wah</button><button class="ib" data-fx="growl">Growl</button></div>
+<div class="edrow"><button class="ib" data-a="hear">♪ Écouter</button><button class="ib" data-a="dup">＋ Note après</button><button class="ib" data-a="del">Supprimer</button></div>
+</div>
 </div>
 </div>
 <div class="wrap"><p class="hint" id="loopHint">Compte avec la ligne du haut (1 et 2 et…) : la longueur de chaque case est la durée de la note. Touche un numéro de mesure, puis un second, pour boucler un passage. Touche une note pour repartir de là.</p></div>
@@ -914,7 +925,7 @@ function smpReed(notes,t,dur,fx,o){
  nodes.forEach(x=>{if(x instanceof OscillatorNode){x.start(t);x.stop(end+.35)}else if(!x._s){x._s=1;try{x.start(t1);x.stop(end+.35)}catch(e){}}});
  nodes[nodes.length-1].onended=()=>voices.delete(v);
  return true}
-function smpDbg(){return {SMP,ctx,master,group,key,SONGS,INST,BASS,AUD,STR,tempo,song,audSet}}
+function smpDbg(){return {SMP,ctx,master,group,key,SONGS,INST,BASS,AUD,STR,tempo,song,audSet,ppb}}
 function smpUI(){const gp=$("srcGrp");if(!gp)return;gp.hidden=!SMP.man;gp.querySelectorAll("[data-src]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.src===(SMP.on?1:0))));
  $("srcHint").textContent=SMP.on?"Notes enregistrées sur un vrai harmonica. Les préréglages ci-dessous changent surtout le synthé ; volume et réverbération valent pour les deux.":"Son de synthèse. Les préréglages ci-dessous changent son caractère."}
 function click(t,down,soft){
@@ -1301,7 +1312,7 @@ function setIco(){const ic=playing?'<path d="M6 4.5h4v15H6zM14 4.5h4v15h-4z"/>':
 /* ---------- Fiche, exercice, lien profond ---------- */
 function restoreSound(){presetKey=store.get("harpPreset")||"classique";if(!PRESETS[presetKey])presetKey="classique";Object.assign(snd,{sync:0,drums:.7},PRESETS[presetKey],store.get("harpSound2")||{})}
 function load(id,t){
- if(CH.on)chStop(false);if($("edit")&&!$("edit").hidden&&song&&song.id!==id)edOpen(false);
+ if(CH.on)chStop(false);if(typeof edOn!=="undefined"&&edOn&&song&&song.id!==id)edOpen(false);
  const s=SONGS.find(x=>x.id===id)||SONGS[0];
  if(s.hard)Object.assign(s,vHard?s.hard:s.easy);
  if(playing)pause();
@@ -1395,31 +1406,75 @@ const EDITS=store.get("harpEdits")||{};
 function tabApply(S,txt){const r=parse(txt,S.unit);S.data=txt;S.ev=r.ev;S.total=r.total;if(S.chords)S.total=Math.max(S.total,S.pickup+S.chords.length*S.bpb);delete S.easy;delete S.hard}
 for(const id in EDITS){const S=SONGS.find(x=>x.id===id);if(!S)continue;S.orig=S.orig??S.data;try{tabApply(S,EDITS[id].tab)}catch(e){console.error("correction",id,e)}}
 function edMsg(t,err){const m=$("editMsg");m.textContent=t;m.classList.toggle("err",!!err)}
-function edState(){const e=EDITS[song.id];edMsg(e?"Tablature modifiée sur cet appareil.":"Tablature d'origine.");$("editUndo").disabled=!e}
-function edOpen(o){const ed=$("edit");if(o==null)o=ed.hidden;if(o&&(!song.data||song.custom)){$("loopHint").textContent="Cette fiche n'a pas de tablature à modifier.";return}ed.hidden=!o;$("editBtn").setAttribute("aria-expanded",o);if(o){$("editTxt").value=song.data;edState()}}
-let edT=0;
-function edCommit(){const txt=$("editTxt").value.trim().replace(/[ \t]+/g," ");let r;try{r=parse(txt,song.unit)}catch(e){edMsg("À corriger : "+e.message,1);return}
- if(!r.ev.length){edMsg("La tablature est vide.",1);return}
- const S=song;if(S.orig==null)S.orig=S.data;if(txt===S.orig){delete EDITS[S.id]}else EDITS[S.id]={tab:txt,title:S.title,name:S.name||"",t:Date.now()};store.set("harpEdits",EDITS);
- const ta=$("editTxt"),cur=ta.selectionStart,foc=document.activeElement===ta;
- const was=playing;if(was)pause();tabApply(S,txt);load(S.id,tempo);edOpen(true);if(ta.value!==txt&&!foc)ta.value=txt;edState();if(foc){ta.focus();ta.setSelectionRange(cur,cur)}if(was)play()}
-function edWord(){const ta=$("editTxt"),v=ta.value;let a=ta.selectionStart,z=a;while(a>0&&!/\s/.test(v[a-1]))a--;while(z<v.length&&!/\s/.test(v[z]))z++;const w=v.slice(a,z);return w&&w!=="|"?{a,z,w}:null}
-function edPut(W,nw){const ta=$("editTxt");ta.value=ta.value.slice(0,W.a)+nw+ta.value.slice(W.z);const c=W.a+nw.length;ta.focus();ta.setSelectionRange(c,c);clearTimeout(edT);edCommit()}
-$("edTools").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;const W=edWord();if(!W){edMsg("Place d'abord le curseur sur une note.",1);return}
- const q=W.w.indexOf("="),ly=q<0?"":W.w.slice(q),core=q<0?W.w:W.w.slice(0,q),parts=core.split("@"),head=parts[0];let fx=parts.slice(1).filter(Boolean);
- const [tb,du]=head.split(":"),dash=(tb.match(/—/g)||[]).length,note=tb.replace(/—/g,""),tail="—".repeat(dash)+(du!=null?":"+du:"");
- if(/^[rx*]/.test(note)){edMsg("Choisis une note, pas un silence.",1);return}
- let nt=note;
- if(b.dataset.fx){const f=b.dataset.fx,trem=/^trem/.test(f),had=fx.includes(f);fx=fx.filter(x=>x!==f&&!(trem&&/^trem/.test(x)));if(!had)fx.push(f)}
- else if(b.dataset.tr==="clear"){fx=[];nt=note.replace(/^g[^>]*>/,"").replace(/^.*>/,"")}
- else if(b.dataset.tr==="gliss"){const z=note.replace(/^g[^>]*>/,"").replace(/^.*>/,""),m=z.match(/^-?(\d+)$/);if(!m){edMsg("Le glissé marche sur une note seule, sans bend.",1);return}const h=+m[1],from=h>2?h-2:h+2;nt=`g${from}>${z}`}
- else if(b.dataset.tr==="bend"){const z=note.replace(/^.*>/,"");let hb;try{hb=hole1(z)}catch(e){hb=null}const max={1:1,2:2,3:3,4:1,6:1}[hb&&hb.hole]||0;
-  if(!hb||!hb.draw||hb.bend||!max||z.includes("(")){edMsg("Le bend attaqué se fait sur une note aspirée sans bend, trous 1 à 4 ou 6.",1);return}nt=z+"'>"+z}
- edPut(W,nt+tail+fx.map(x=>"@"+x).join("")+ly)};
-$("editTxt").addEventListener("input",()=>{clearTimeout(edT);edT=setTimeout(edCommit,900)});
+let edOn=false,edSel=-1,edHist=[];
+function edState(m){const e=EDITS[song.id];edMsg(m||(e?"Tablature modifiée sur cet appareil.":"Tablature d'origine."));$("editUndo").disabled=!e;$("edUndoStep").disabled=!edHist.length}
+function edOpen(o){const ed=$("edit");if(o==null)o=!edOn;if(o&&(!song.data||song.custom||song.textOnly)){$("loopHint").textContent="Cette fiche n'a pas de tablature à modifier.";return}
+ edOn=o;ed.hidden=!o;document.body.classList.toggle("editing",o);$("editBtn").setAttribute("aria-expanded",o);if(o){if(playing)pause();edHist=[];$("editTxt").value=song.data;edState();if(mode==="roll"){mode="page";layout();render()}}else edPick(-1)}
+const q12=x=>Math.round(x*12)/12,f12=x=>{const n=Math.round(x*12);return n%3===0?String(n/12):n+"/12"},fr=x=>{const n=Math.round(x*12),w=Math.floor(n/12),r=n%12,F={0:"",3:"¼",4:"⅓",6:"½",8:"⅔",9:"¾"}[r];return F!=null?(w||!F?w:"")+F:String(+(n/12).toFixed(2)).replace(".",",")};
+function edNotes(){return song.ev.filter(e=>!e.rest).map(e=>({b:e.b,d:e.d,tab:e.tab,fx:Object.assign({},e.fx),ly:e.ly||""}))}
+function edSer(ns,total){ns=ns.slice().sort((a,b)=>a.b-b.b);const bp=song.bpb,out=[];let t=0,nb=song.pickup>0?song.pickup:bp;
+ const adv=x=>{t=q12(x);while(t>=nb-1e-6){if(Math.abs(t-nb)<1e-6)out.push("|");nb+=bp}};
+ const rest=to=>{while(to>t+1e-6){const seg=Math.min(to,nb)-t;out.push("r:"+f12(seg));adv(t+seg)}};
+ ns.forEach((n,i)=>{let b=Math.max(q12(n.b),t);rest(b);const nx=ns[i+1];let d=Math.max(1/12,q12(n.d));if(nx&&q12(nx.b)>b&&q12(nx.b)<b+d)d=q12(nx.b)-b;
+  out.push(n.tab+":"+f12(d)+Object.keys(n.fx).filter(k=>n.fx[k]).map(k=>"@"+k).join("")+(n.ly?"="+n.ly:""));adv(b+d)});
+ rest(total);while(out.length&&out[out.length-1]==="|")out.pop();return out.join(" ")}
+function edSave(txt,keep){const S=song;let r;try{r=parse(txt,S.unit)}catch(e){edMsg("À corriger : "+e.message,1);return false}
+ if(!r.ev.length){edMsg("La tablature est vide.",1);return false}
+ if(S.orig==null)S.orig=S.data;if(txt!==S.data)edHist.push(S.data);if(edHist.length>60)edHist.shift();
+ if(txt===S.orig)delete EDITS[S.id];else EDITS[S.id]={tab:txt,title:S.title,name:S.name||"",t:Date.now()};store.set("harpEdits",EDITS);
+ tabApply(S,txt);buildBars();layout();render();$("editTxt").value=txt;
+ if(keep){const i=S.ev.findIndex(e=>!e.rest&&Math.abs(e.b-keep.b)<1e-3&&e.tab===keep.tab);edPick(i)}else edPick(-1);edState();return true}
+function edFits(ns,n){const o=ns.filter(x=>x!==n);const pv=o.filter(x=>x.b<n.b+1e-6).sort((a,b)=>b.b-a.b)[0],nx=o.filter(x=>x.b>n.b-1e-6).sort((a,b)=>a.b-b.b)[0];
+ if(pv&&pv.b+pv.d>n.b+1e-3)return "La note d'avant n'est pas finie à cet endroit : raccourcis-la d'abord.";if(nx&&n.b+n.d>nx.b+1e-3)return "La note suivante commence avant : raccourcis cette note ou déplace la suivante d'abord.";if(n.b+n.d>song.total+1e-6)return "C'est la fin du morceau.";return ""}
+function edCommit(ns,keep){if(keep){const w=edFits(ns,keep);if(w){edMsg(w,1);layout();render();edPick(edSel);return false}}return edSave(edSer(ns,song.total),keep)}
+function edShow(c){if(!c)return;const P=$("edPan"),pt=P.hidden?innerHeight:P.getBoundingClientRect().top,r=c.getBoundingClientRect();if(r.top<80||r.bottom>pt-12||r.top>260){c.scrollIntoView({block:"center"});const r2=c.getBoundingClientRect(),want=Math.min(130,pt-r2.height-20);window.scrollBy(0,r2.top-want)}}
+function edPick(i){edSel=i;{const mb=$("mbar"),r=mb&&mb.getBoundingClientRect();$("edPan").style.bottom=(r&&r.height&&getComputedStyle(mb).display!=="none"?r.height:0)+"px"}document.querySelectorAll("#sheet .chip.sel").forEach(c=>c.classList.remove("sel"));const P=$("edPan");
+ if(i<0||!song.ev[i]||song.ev[i].rest){P.hidden=true;edSel=-1;return}const e=song.ev[i];chips[i]?.classList.add("sel");P.hidden=false;requestAnimationFrame(()=>edShow(chips[i]));
+ $("edNote").textContent=e.txt;$("edNote").style.color=e.kind==="note"||e.kind==="gliss"||e.kind==="glide"?(e.draw?"var(--draw)":"var(--blow)"):"";
+ const bar=bars.find(B=>e.b>=B.a-1e-6&&e.b<B.b-1e-6),bt=bar?e.b-bar.a+(bar.n===0?song.bpb-(bar.b-bar.a):0):0;
+ $("edInfo").textContent=`mesure ${bar?bar.n:"?"}, temps ${fr(bt+1)} · durée ${fr(e.d)} temps`+(e.kind!=="note"?" · "+({gliss:"glissé",glide:"bend attaqué ou relâché",slap:"slap",clap:"frappe",guide:"repère"}[e.kind]||""):"");
+ const simple=e.kind==="note"&&e.notes&&e.notes.length===1;["h-","h+","dir","bend","battack"].forEach(a=>{const b=document.querySelector(`#edPan [data-a="${a}"]`);b.disabled=!simple&&!(a==="battack"&&e.kind==="glide")});
+ document.querySelector('#edPan [data-a="gliss"]').disabled=!(simple||e.kind==="gliss");
+ document.querySelectorAll("#edPan [data-fx]").forEach(b=>b.setAttribute("aria-pressed",!!(e.fx||{})[b.dataset.fx]||(b.dataset.fx==="trem4"&&/trem/.test(Object.keys(e.fx||{}).join()))));
+ document.querySelector('#edPan [data-a="gliss"]').setAttribute("aria-pressed",e.kind==="gliss");document.querySelector('#edPan [data-a="battack"]').setAttribute("aria-pressed",e.kind==="glide")}
+const BMAX=(h,dr)=>dr?({1:1,2:2,3:3,4:1,6:1}[h]||0):({8:1,9:1,10:2}[h]||0);
+function noteTab(h,dr,bd){return (dr?"-":"")+h+"'".repeat(bd)}
+function edHear(e){try{audio();ctx.resume?.();voice(e,ctx.currentTime+.03,Math.min(Math.max(.25,e.d*spb()),1.2))}catch(err){}}
+$("edPan").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||edSel<0)return;const e=song.ev[edSel];if(!e)return;
+ if(b.id==="edX"){edPick(-1);return}
+ const ns=edNotes(),k=song.ev.slice(0,edSel+1).filter(x=>!x.rest).length-1,n=ns[k],a=b.dataset.a,f=b.dataset.fx;if(!n)return;
+ const one=e.notes&&e.notes[0],h=one&&one.hole,dr=one&&one.draw,bd=one?one.bend:0;
+ if(f){const trem=/^trem/.test(f),had=Object.keys(n.fx).some(x=>x===f||(trem&&/^trem/.test(x)));Object.keys(n.fx).forEach(x=>{if(x===f||(trem&&/^trem/.test(x)))delete n.fx[x]});if(!had)n.fx[f]=1}
+ else if(a==="hear"){edHear(e);return}
+ else if(a==="h-"||a==="h+"){const nh=h+(a==="h+"?1:-1);if(nh<1||nh>10)return;n.tab=noteTab(nh,dr,Math.min(bd,BMAX(nh,dr)))}
+ else if(a==="dir"){n.tab=noteTab(h,!dr,Math.min(bd,BMAX(h,!dr)))}
+ else if(a==="bend"){const mx=BMAX(h,dr);if(!mx){edMsg("Pas de bend sur ce trou dans ce sens.",1);return}n.tab=noteTab(h,dr,(bd+1)%(mx+1))}
+ else if(a==="d-"){if(n.d<=.25+1e-6){edMsg("La note est déjà très courte.",1);return}n.d=q12(n.d-.25)}
+ else if(a==="d+"){n.d=q12(n.d+.25)}
+ else if(a==="m-"||a==="m+"){n.b=Math.max(0,q12(n.b+(a==="m+"?.25:-.25)))}
+ else if(a==="gliss"){if(e.kind==="gliss"){n.tab=n.tab.replace(/^g[^>]*>/,"")}else{const from=h>2?h-2:h+2;n.tab=`g${from}>${n.tab.replace(/'+$/,"")}`}}
+ else if(a==="battack"){if(e.kind==="glide"){n.tab=n.tab.replace(/^.*>/,"")}else{if(bd||!BMAX(h,dr)||!dr){edMsg("Le bend attaqué se fait sur une note aspirée sans bend, trous 1 à 4 ou 6.",1);return}n.tab=`${n.tab}'>${n.tab}`}}
+ else if(a==="dup"){const st=q12(n.b+n.d),nx=ns.filter(x=>x.b>st-1e-6).sort((a,b)=>a.b-b.b)[0],room=nx?nx.b-st:song.total-st;if(room<1/12-1e-6){edMsg("Pas de place juste après cette note : raccourcis-la d'abord.",1);return}const nn={b:st,d:Math.min(1,q12(room)),tab:n.tab.replace(/^.*>/,"").replace(/'+$/,""),fx:{},ly:""};ns.push(nn);if(edCommit(ns,nn))edHear(song.ev[edSel]);return}
+ else if(a==="del"){ns.splice(k,1);edCommit(ns,null);return}
+ if(edCommit(ns,n)&&/^(h|dir|bend|gliss|battack)/.test(a||""))edHear(song.ev[edSel])});
+$("edAdd").onclick=()=>{if(!edOn)return;const ns=edNotes();let b=q12(edSel>=0?song.ev[edSel].b+song.ev[edSel].d:pos);const nx=ns.filter(x=>x.b>b-1e-6).sort((a,c)=>a.b-c.b)[0],pv=ns.filter(x=>x.b<b&&x.b+x.d>b+1e-6)[0];if(pv)b=q12(pv.b+pv.d);const room=(nx?nx.b:song.total)-b;if(room<1/12-1e-6){edMsg("Pas de place ici : choisis un silence dans la tablature (touche la ligne des temps) ou raccourcis une note.",1);return}const nn={b,d:Math.min(1,q12(room)),tab:"4",fx:{},ly:""};ns.push(nn);edCommit(ns,nn)};
+$("edUndoStep").onclick=()=>{if(!edHist.length)return;const t=edHist.pop();edSave(t,null);edHist.pop();edState()};
+$("editTxt").addEventListener("change",()=>edSave($("editTxt").value.trim().replace(/\s+/g," "),null));
 $("editBtn").onclick=()=>edOpen();
 $("editClose").onclick=()=>edOpen(false);
-$("editUndo").onclick=()=>{const S=song;if(!EDITS[S.id])return;$("editTxt").value=S.orig??S.data;edCommit()};
+$("editUndo").onclick=()=>{const S=song;if(!EDITS[S.id])return;edSave(S.orig??S.data,null)};
+/* toucher, glisser, étirer */
+{let D=null;const sh=$("sheet");
+ sh.addEventListener("pointerdown",ev=>{if(!edOn)return;const c=ev.target.closest(".chip");if(!c)return;const i=+c.dataset.i;
+  if(i!==edSel){ev.preventDefault();edPick(i);edHear(song.ev[i]);D=null;return}
+  const r=c.getBoundingClientRect(),rz=mode!=="score"&&r.width>=40&&ev.clientX>r.right-16;D={i,c,x:ev.clientX,rz,l:parseFloat(c.style.left),w:parseFloat(c.style.width)||r.width,moved:0};c.setPointerCapture(ev.pointerId);ev.preventDefault()},true);
+ sh.addEventListener("pointermove",ev=>{if(!D)return;const dx=ev.clientX-D.x,st=Math.round(dx/ppb*4)/4;if(Math.abs(dx)>5)D.moved=1;D.st=st;
+  if(D.rz){D.c.style.width=Math.max(18,D.w+st*ppb)+"px"}else D.c.style.left=(D.l+st*ppb)+"px"},true);
+ const up=ev=>{if(!D)return;const d=D;D=null;if(!d.moved||!d.st){layout();render();edPick(d.i);return}
+  const e=song.ev[d.i],ns=edNotes(),k=song.ev.slice(0,d.i+1).filter(x=>!x.rest).length-1,n=ns[k];
+  if(d.rz)n.d=Math.max(.25,q12(n.d+d.st));else n.b=Math.max(0,q12(n.b+d.st));edCommit(ns,n)};
+ sh.addEventListener("pointerup",up,true);sh.addEventListener("pointercancel",up,true);
+ sh.addEventListener("click",ev=>{if(edOn&&ev.target.closest(".chip,[data-bar]")){ev.stopPropagation();ev.preventDefault()}},true)}
 $("editSend").onclick=async()=>{const ids=Object.keys(EDITS);if(!ids.length){edMsg("Aucune correction à envoyer pour l'instant.",1);return}
  const out={kit:"kit-harmonica",date:new Date().toISOString(),corrections:ids.map(id=>{const S=SONGS.find(x=>x.id===id);return {id,titre:S?S.title:EDITS[id].title,exercice:S?S.name:"",original:S?S.orig:"",corrige:EDITS[id].tab}})};
  const txt=JSON.stringify(out,null,1),name="corrections-tablatures.json",file=new File([txt],name,{type:"application/json"});
@@ -1950,7 +2005,7 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
    Sans clé valide, le lecteur s'ouvre en version découverte (10 premières fiches). */
 /* Mise à jour : GitHub Pages garde la page 10 min en cache ; si une version plus récente est en ligne, on recharge sur une URL neuve. */
-const BUILD="mxmd62cv";
+const BUILD="mxmdwxkf";
 (async()=>{try{const v=(await fetch("version.json",{cache:"no-store"}).then(r=>r.json())).v;if(v&&v!==BUILD&&!sessionStorage.getItem("kitV"+v)){sessionStorage.setItem("kitV"+v,"1");location.replace(location.pathname+"?v="+v+location.hash)}}catch(e){}})();
 (async()=>{
 const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
