@@ -251,6 +251,23 @@ details.all summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .chip.on.b{background:var(--blow);color:#fff}
 .chip.on.d{background:var(--draw);color:#fff}
 .chip.on{transform:translateY(-3px)}
+.sheet.score .line{height:142px}
+.score .sl{position:absolute;left:0;right:0;height:1px;background:color-mix(in srgb,var(--ink) 40%,transparent);pointer-events:none}
+.score .bar{top:54px;bottom:auto;height:29px}
+.score .bar button{top:-52px;min-height:22px;min-width:26px;font-size:11px;padding:2px 4px}
+.score .chord.sm{top:4px;font-size:15px;color:var(--ink)}
+.score .cur{top:34px;bottom:auto;height:70px;opacity:.5}
+.chip.sn{top:0;bottom:0;height:auto;width:12px;padding:0;border-radius:0;overflow:visible;display:block;background:none!important;box-shadow:none!important;transform:none!important;color:var(--ink);font:inherit}
+.sn .hd{position:absolute;left:0;width:9px;height:7px;border-radius:50%;background:currentColor;transform:rotate(-20deg)}
+.sn .hd.o{background:none;box-shadow:inset 0 0 0 1.6px currentColor}
+.sn .lg{position:absolute;left:-3px;width:15px;height:1px;background:currentColor}
+.sn .st{position:absolute;width:1.3px;background:currentColor;text-decoration:none}.sn .st.u{left:8px}.sn .st.d{left:0}
+.sn .ac{position:absolute;left:-9px;font:600 12px "Work Sans",sans-serif;font-style:normal}
+.sn .tl{position:absolute;left:-5px;font:700 12px/14px "Work Sans",sans-serif;white-space:nowrap;padding:0 2px;border-radius:4px}
+.sn.b .tl{color:var(--blowT)}.sn.d .tl{color:var(--drawT)}
+.chip.sn.on.b{color:var(--blow)}.chip.sn.on.d{color:var(--draw)}
+.sn.on.b .tl{background:var(--blow);color:#fff}.sn.on.d .tl{background:var(--draw);color:#fff}
+
 .chord{position:absolute;top:56px;font:700 30px "Zilla Slab",serif;color:var(--ink);pointer-events:none}
 .chord.sm{top:6px;font-size:17px;color:var(--mut)}
 .jh{position:absolute;top:94px;font:600 12px/1.35 system-ui,sans-serif;pointer-events:none;color:var(--mut);max-width:calc(var(--bw,200px) - 14px)}
@@ -390,7 +407,7 @@ body.noex #lecteur,body.noex #sheet,body.noex main>section.band:first-child,body
 <select id="acc"><option value="off">Aucun</option><option value="metro">Métronome</option><option value="country">Batterie country</option><option value="rock">Batterie rock lent</option><option value="shuffle">Batterie blues (shuffle)</option><option value="train">Batterie train</option></select>
 <label for="key" class="hint">Harmonica en</label>
 <select id="key"></select>
-<button class="ib" id="melBtn" aria-pressed="true">Mélodie</button><button class="ib" id="soloBtn" aria-pressed="false" style="display:none" title="N'écouter que l'harmonica de l'enregistrement">Harmonica seul</button>
+<button class="ib" id="melBtn" aria-pressed="true">Mélodie</button><button class="ib" id="scoreBtn" aria-pressed="false" title="Voir la partition, avec les trous sous les notes">Partition</button><button class="ib" id="soloBtn" aria-pressed="false" style="display:none" title="N'écouter que l'harmonica de l'enregistrement">Harmonica seul</button>
 <button class="ib" id="moreBtn" aria-expanded="false" aria-controls="more">Options</button>
 </div>
 <div class="grp" id="more" hidden>
@@ -625,7 +642,7 @@ const AUTHOR=(()=>{const h=location.hash;if(h==="#auteur")store.set("harpAuthor"
 document.body.classList.toggle("author",AUTHOR);
 let presetKey=store.get("harpPreset")||"classique";if(!PRESETS[presetKey])presetKey="classique";
 const snd=Object.assign({sync:0,drums:.7},PRESETS[presetKey],store.get("harpSound2")||{});
-let mode=store.get("harpMode")==="roll"?"roll":"page";
+let mode=["roll","score"].includes(store.get("harpMode"))?store.get("harpMode"):"page";
 
 let ctx,bus,shaper,hp,f1,f2,lp,dry,wet,conv,master,clickBus,wave,wave2,noiseBuf;
 function curve(a){if(a<=0)return null;const k=a*25,n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
@@ -1081,10 +1098,15 @@ function desc(e){
 /* ---------- Affichage : page (lignes fixes, curseur qui avance) ou défilement ---------- */
 let lines=[],lineEls=[],cursor=null,curLine=-1;
 function layout(){
- const inner=$("inner"),sh=$("sheet");sh.className="sheet "+mode;
- $("modeBtn").textContent="Affichage : "+(mode==="page"?"page":"défilement");
+ const inner=$("inner"),sh=$("sheet");sh.className="sheet "+(mode==="score"?"page score":mode);
+ $("modeBtn").textContent="Affichage : "+({page:"trous",score:"partition",roll:"défilement"}[mode]);$("scoreBtn").setAttribute("aria-pressed",mode==="score");
  const nd=song.ev.filter(e=>!e.rest).map(e=>e.d),md=Math.max(.25,nd.length?Math.min(...nd):1),half=md<1,hid=song.hide&&!revealed;
  if(mode==="roll"){ppb=Math.max(60,Math.min(96,26/md));lines=[{a:0,b:song.total,bars:bars}]}
+ else if(mode==="score"){
+  const W=Math.max(200,inner.clientWidth),bpl=Math.max(1,Math.floor((W-song.pickup*24)/(24*song.bpb)));
+  ppb=W/(bpl*song.bpb+song.pickup);lines=[];let L=null,cnt=0;
+  bars.forEach(b=>{if(!L||(b.n>0&&cnt>=bpl)){L={a:b.a,b:b.b,bars:[]};lines.push(L);cnt=0}L.bars.push(b);L.b=b.b;if(b.n>0)cnt++});
+ }
  else{
   const W=Math.max(200,inner.clientWidth),need=Math.max(50,30/md),bpl=Math.max(1,Math.floor((W-song.pickup*need)/(need*song.bpb)));
   ppb=W/(bpl*song.bpb+song.pickup);lines=[];let L=null,cnt=0;
@@ -1092,6 +1114,7 @@ function layout(){
  }
  let h="";
  lines.forEach((L,li)=>{
+  if(mode==="score"){h+=scoreLine(L,li,hid);return}
   h+=`<div class="line" data-l="${li}"${mode==="roll"?` style="width:${(L.b-L.a)*ppb+40}px"`:""}>`;
   L.bars.forEach((b,k)=>{const x=(b.a-L.a)*ppb,len=b.b-b.a,off=b.n===0?song.bpb-len:0;
    {const ch=b.n>0&&song.chords?song.chords[(b.n-1)%song.chords.length]:"";if(ch)h+=`<div class="chord${song.ev.length?" sm":""}" style="left:${x+(song.ev.length?40:8)}px">${chordFr(ch)}</div>`;
@@ -1116,6 +1139,29 @@ function layout(){
  if(mode==="roll")inner.appendChild(cursor);
  markLoop();
 }
+/* Vue « partition » : portée en clé de sol (hauteur réelle), accords au-dessus, trou soufflé ou aspiré sous chaque note.
+   Plus de mesures par ligne que la vue « trous », pensée pour le téléphone. */
+const SC={top:54,sp:7};
+function scStep(m){const pc=((m%12)+12)%12,o=Math.floor(m/12)-1,T=[[0,""],[0,"♯"],[1,""],[2,"♭"],[2,""],[3,""],[3,"♯"],[4,""],[4,"♯"],[5,""],[6,"♭"],[6,""]][pc];return [o*7+T[0]-30,T[1]]}
+function scoreLine(L,li,hid){
+ const top=SC.top,sp=SC.sp,bot=top+4*sp;let h=`<div class="line sline" data-l="${li}">`;
+ for(let k=0;k<5;k++)h+=`<div class="sl" style="top:${top+k*sp}px"></div>`;
+ L.bars.forEach((b,k)=>{const x=(b.a-L.a)*ppb,len=b.b-b.a;
+  const ch=b.n>0&&song.chords?song.chords[(b.n-1)%song.chords.length]:"";if(ch)h+=`<div class="chord sm" style="left:${x+24}px">${chordFr(ch)}</div>`;
+  h+=`<div class="bar${b.n===0?" pk":""}${k===L.bars.length-1?" end":""}" data-n="${b.n}" style="left:${x}px;width:${len*ppb}px">${b.n?`<button data-bar="${b.n}" aria-label="Mesure ${b.n}">${b.n}</button>`:""}</div>`});
+ let lastX=-99,row=0;
+ song.ev.forEach((e,i)=>{if(e.rest||e.b<L.a-1e-6||e.b>=L.b-1e-6)return;const x=(e.b-L.a)*ppb+5;
+  const cls=hid||e.kind==="clap"||e.kind==="guide"?"n":e.draw?"d":"b";let inn="";
+  const ns=hid||e.kind==="clap"||e.kind==="guide"?[]:(e.notes&&e.notes.length?e.notes:[e]).filter(n=>n.midi!=null);
+  let hi=-99,lo=99;
+  ns.forEach(n=>{const [st,ac]=scStep(n.midi),y=bot-st*sp/2;hi=Math.max(hi,st);lo=Math.min(lo,st);
+   inn+=`<i class="hd${e.d>=2?" o":""}" style="top:${y-3.5}px"></i>`;if(ac)inn+=`<em class="ac" style="top:${y-9}px">${ac}</em>`;
+   for(let s=10;s<=st;s+=2)inn+=`<b class="lg" style="top:${bot-s*sp/2}px"></b>`;for(let s=-2;s>=st;s-=2)inn+=`<b class="lg" style="top:${bot-s*sp/2}px"></b>`});
+  if(ns.length&&e.d<4){const up=(hi+lo)/2<4,y=up?bot-hi*sp/2:bot-lo*sp/2;inn+=up?`<s class="st u" style="top:${y-24}px;height:${24+(hi-lo)*sp/2}px"></s>`:`<s class="st d" style="top:${bot-hi*sp/2}px;height:${24+(hi-lo)*sp/2}px"></s>`}
+  row=x-lastX<22?1-row:0;lastX=x;
+  inn+=`<span class="tl" style="top:${bot+22+row*15}px">${hid?"?":esc(e.txt)}</span>`;
+  h+=`<div class="chip sn ${cls}" data-i="${i}" style="left:${x}px" title="${hid?"Note cachée":esc(desc(e))}">${inn}</div>`});
+ return h+`</div>`}
 function markLoop(){
  const lo=Math.min(loopA??-1,loopB??-1),hi=Math.max(loopA??-1,loopB??-1);
  $("inner").querySelectorAll(".bar").forEach(b=>b.classList.toggle("sel",loopA!=null&&+b.dataset.n>=lo&&+b.dataset.n<=hi));
@@ -1315,7 +1361,8 @@ document.addEventListener("keydown",e=>{
  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();restartIfPlaying(()=>{pos=Math.max(0,Math.min(song.total-.01,pos+(e.key==="ArrowRight"?1:-1)*song.bpb))})}
 });
 let lastW=0;const ro=new ResizeObserver(()=>{const w=$("sheet").clientWidth;if(w!==lastW){lastW=w;layout();render()}});ro.observe($("sheet"));
-$("modeBtn").onclick=()=>{mode=mode==="page"?"roll":"page";store.set("harpMode",mode);layout();render()};
+$("scoreBtn").onclick=()=>{mode=mode==="score"?"page":"score";store.set("harpMode",mode);layout();render()};
+$("modeBtn").onclick=()=>{mode=mode==="page"?"score":mode==="score"?"roll":"page";store.set("harpMode",mode);layout();render()};
 
 /* ---------- Panneau son ---------- */
 function buildSound(){
