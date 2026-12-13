@@ -1,1 +1,1 @@
-{"bpm": 95, "offset": -0.05, "full": "c3/complet.mp3", "backing": "c3/sans-harmonica.mp3", "slow": {"75": {"full": "c3/complet-75.mp3", "backing": "c3/sans-harmonica-75.mp3"}}}
+{"bpm": 95, "offset": -0.05, "full": "c3/complet.mp3", "backing": "c3/sans-harmonica.mp3", "slow": {"75": {"full": "c3/complet-75.mp3", "backing": "c3/sans-harmonica-75.mp3", "harmo": "c3/harmonica-75.mp3"}}, "harmo": "c3/harmonica.mp3"}

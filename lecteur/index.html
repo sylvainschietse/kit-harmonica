@@ -390,7 +390,7 @@ body.noex #lecteur,body.noex #sheet,body.noex main>section.band:first-child,body
 <select id="acc"><option value="off">Aucun</option><option value="metro">Métronome</option><option value="country">Batterie country</option><option value="rock">Batterie rock lent</option><option value="shuffle">Batterie blues (shuffle)</option><option value="train">Batterie train</option></select>
 <label for="key" class="hint">Harmonica en</label>
 <select id="key"></select>
-<button class="ib" id="melBtn" aria-pressed="true">Mélodie</button>
+<button class="ib" id="melBtn" aria-pressed="true">Mélodie</button><button class="ib" id="soloBtn" aria-pressed="false" style="display:none" title="N'écouter que l'harmonica de l'enregistrement">Harmonica seul</button>
 <button class="ib" id="moreBtn" aria-expanded="false" aria-controls="more">Options</button>
 </div>
 <div class="grp" id="more" hidden>
@@ -472,7 +472,7 @@ body.noex #lecteur,body.noex #sheet,body.noex main>section.band:first-child,body
 </div>
 <div class="authonly">
 <h3>Un lien par fiche, pour les QR codes <small class="hint">· mode auteur</small></h3>
-<p class="hint" style="margin-bottom:10px">Un QR code par fiche : <code>#f32</code> ouvre la fiche 32 sur son niveau 1, <code>#r01</code> le premier morceau du répertoire. Un exercice précis reste joignable, par exemple <code>#f09-2</code>, avec un tempo à la fin pour une version lente : <code>#f10-1-70</code> à 70 %.</p>
+<p class="hint" style="margin-bottom:10px">Un QR code par fiche : <code>#f32</code> ouvre la fiche 32 sur son niveau 1, <code>#r01</code> le premier morceau du répertoire. Un exercice précis reste joignable, par exemple <code>#f11-2</code>, avec un tempo à la fin pour une version lente : <code>#f10-1-70</code> à 70 %.</p>
 <details class="all"><summary id="linksSum">Tous les liens</summary><ul class="links" id="links"></ul></details>
 </div>
 </div></details>
@@ -1004,7 +1004,7 @@ function heard(){
 
 /* ---------- État ---------- */
 const $=id=>document.getElementById(id);
-let song=SONGS[0],tempo=100,pos=0,playing=false,loopOn=false,loopA=null,loopB=null,reps=1,countOn=true,metroOn=false,melOn=true;
+let soloOn=false,song=SONGS[0],tempo=100,pos=0,playing=false,loopOn=false,loopA=null,loopB=null,reps=1,countOn=true,metroOn=false,melOn=true;
 let ppb=110,bars=[],chips=[],lyrs=[],timer=null,raf=0,passes=[],sch=null,stopAt=null,countUntil=0;
 const spb=()=>60/(song.bpm*tempo/100);
 
@@ -1222,7 +1222,7 @@ function load(id,t){
  buildSound();applySound();
  acc=s.acc||s.groove||userAcc;$("acc").value=acc;
  reps=s.reps!=null?s.reps:(s.ev.length?1:0);$("reps").value=String(reps);
- tempo=s.track?100:t||s.start||100;document.body.classList.toggle("trk",!!s.track);$("tempo").disabled=!!s.track;
+ tempo=s.track?100:t||s.start||100;document.body.classList.toggle("trk",!!s.track);{const h=!!(s.audio&&s.audio.harmo);$("soloBtn").style.display=h?"":"none";if(!h){soloOn=false;$("soloBtn").setAttribute("aria-pressed",false)}}$("tempo").disabled=!!s.track;
  $("title").textContent=s.title;
  $("meta").textContent=s.custom?`${s.jam?"Jam blues":"Ton relevé"} · ${s.bpb}/4 · ${Math.round(s.bpm)} à la noire`:`${s.F.rep?s.F.src:s.fiche+" · "+(STEPS[stepOf(s.F)]||"")} · ${s.bpb}/4 · ${Math.round(s.bpm)} à la noire${s.swing?" · swing":""}`;
  $("keyTxt").textContent=`Harmonica diatonique en ${keyName()}, accordage Richter`;
@@ -1300,6 +1300,7 @@ $("key").onchange=e=>{key=+e.target.value;drawMap();if(song.key==null){userKey=k
 $("acc").value=acc;
 $("acc").onchange=e=>{acc=e.target.value;userAcc=acc;store.set("harpAcc",acc)};
 $("moreBtn").onclick=()=>{const m=$("more"),o=m.hidden;m.hidden=!o;$("moreBtn").setAttribute("aria-expanded",o)};
+tog("soloBtn",()=>soloOn,v=>{if(song.audio&&playing)restartIfPlaying(()=>{soloOn=v});else soloOn=v;$("loopHint").textContent=v?"Harmonica seul : tu n'entends que l'harmonica de l'enregistrement, la tablature défile avec.":"Touche un numéro de mesure, puis un second, pour boucler un passage. Touche une note pour repartir de là. Espace : lecture ou pause."});
 tog("melBtn",()=>melOn,v=>{if(song.audio&&playing){restartIfPlaying(()=>{melOn=v})}else melOn=v;$("loopHint").textContent=v?"Touche un numéro de mesure, puis un second, pour boucler un passage. Touche une note pour repartir de là. Espace : lecture ou pause.":(song.audio&&audSet()?"Mélodie coupée : l'accompagnement enregistré continue, à toi de jouer.":"Mélodie coupée : la tablature, le métronome et la batterie continuent, à toi de jouer.")});
 $("loopBtn").onclick=()=>{if(loopA==null){$("loopHint").textContent="Choisissez d’abord une mesure en touchant son numéro dans la tablature.";return}restartIfPlaying(()=>{loopOn=!loopOn;markLoop();if(loopOn)pos=range()[0]})};
 $("fsBtn").onclick=()=>{const d=document;try{(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen())?.catch?.(()=>{})}catch(e){}};
@@ -1732,6 +1733,7 @@ const trkChord=(c,n)=>{const m=c.match(/^([A-G][b#]?)(.*)$/);if(!m)return c;cons
 const AUD={buf:{},loading:{},src:null};
 function audSet(){const A=song.audio;if(!A||key!==0)return null;let v=tempo===100?A:(A.slow||{})[String(tempo)],st=false;
  if(!v){if(STR.ok===false||tempo<50||tempo>150)return null;v=A;st=true}
+ if(soloOn&&v.harmo)return{file:v.harmo,full:true,solo:true,k:tempo/100,stretch:st};
  const f=melOn&&v.full?v.full:v.backing;return f?{file:f,full:melOn&&!!v.full,k:tempo/100,stretch:st}:null}
 /* Étirement en direct (Signalsmith Stretch, MIT, lib/) : change le tempo sans changer la hauteur. */
 const STR={node:null,file:null,ok:null,p:null,g:null};
@@ -1805,7 +1807,7 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 </script>
 <script>
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
-   Sans clé valide, le lecteur s'ouvre en version découverte (fiches 01 à 10). */
+   Sans clé valide, le lecteur s'ouvre en version découverte (10 premières fiches). */
 (async()=>{
 const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
 const gate=document.getElementById("gate"), esc=x=>String(x).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
@@ -1823,7 +1825,7 @@ async function unlock(cle){
 }
 function demoBar(msg=""){
   gate.hidden=false;gate.className="gate";
-  gate.innerHTML=`<span><b>Version découverte</b> : fiches 01 à 10. Le kit complet ouvre les 83 fiches.</span>
+  gate.innerHTML=`<span><b>Version découverte</b> : les 10 premières fiches. Le kit complet ouvre les 75 fiches.</span>
   <form id="gf"><input id="gk" placeholder="Ta clé (XXXXX-XXXXX-…)" autocomplete="off" aria-label="Clé de licence reçue avec ton achat"><button>Ouvrir</button></form>
   <a class="buy" href="${BUY}">Acheter le kit · 19 €</a><span class="msg" id="gm">${esc(msg)}</span>`;
   document.getElementById("gf").onsubmit=async e=>{e.preventDefault();const cle=document.getElementById("gk").value.trim().toUpperCase(),m=document.getElementById("gm");
@@ -1879,7 +1881,7 @@ window.KITPDF={
 if(full){run(full);gate.hidden=false;gate.className="gate ok";
   const jour=info.dispo?new Date(info.dispo).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"";
   const p=info.pdf?`<button class="pdf" id="gp">Télécharger mon PDF</button>`:(jour?`<span class="soon">Ton PDF à imprimer sera disponible ici le ${esc(jour)}</span>`:"");
-  gate.innerHTML=`<span>Kit complet ouvert · 83 fiches</span>${p}<button class="out" id="go">Retirer la clé de cet appareil</button>`;
+  gate.innerHTML=`<span>Kit complet ouvert · 75 fiches</span>${p}<button class="out" id="go">Retirer la clé de cet appareil</button>`;
   document.getElementById("go").onclick=()=>{localStorage.removeItem(LS);location.reload()};
   const gp=document.getElementById("gp");if(gp)gp.onclick=()=>pdf(gp)}
 else{await load("demo.js");demoBar(msg)}

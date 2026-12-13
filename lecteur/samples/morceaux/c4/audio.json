@@ -1,1 +1,1 @@
-{"bpm": 64, "offset": 0, "full": "c4/complet.mp3", "backing": "c4/sans-harmonica.mp3", "slow": {"75": {"full": "c4/complet-75.mp3", "backing": "c4/sans-harmonica-75.mp3"}}}
+{"bpm": 64, "offset": 0, "full": "c4/complet.mp3", "backing": "c4/sans-harmonica.mp3", "slow": {"75": {"full": "c4/complet-75.mp3", "backing": "c4/sans-harmonica-75.mp3", "harmo": "c4/harmonica-75.mp3"}}, "harmo": "c4/harmonica.mp3"}
