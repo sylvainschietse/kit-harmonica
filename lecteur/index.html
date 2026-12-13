@@ -224,6 +224,7 @@ details.all summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .now{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline;justify-content:center;min-height:56px}
 .now b{font:700 clamp(28px,4vw,40px) "Zilla Slab",serif}
 .now span{color:#c9c1b4}
+@media (max-width:600px){#nowTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}}
 .now .nx{font-size:15px}
 .legend{display:flex;gap:18px;justify-content:center;font-size:14px;color:#c9c1b4;flex-wrap:wrap}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
@@ -813,7 +814,7 @@ function smpLoad(k){
  if(SMP.buf[k])return Promise.resolve(SMP.buf[k]);
  return smpFetch(k).then(a=>ctx.decodeAudioData(a.slice(0))).then(b=>{const e=SMP.man.notes[k];return SMP.buf[k]={b,e,lp:/~(vib|wah|shake)$/.test(k)?fxLoopPts(b,e):loopPts(b,e)}}).catch(()=>null)}
 function smpEnsure(keys,ms){return Promise.race([Promise.all(keys.map(smpLoad)),new Promise(r=>setTimeout(r,ms))])}
-function smpLoading(on){const el=$("nowTxt");if(on){el.dataset.was=el.textContent;el.textContent="Chargement des sons d'harmonica…"}else if(el.dataset.was!=null){if(el.textContent.startsWith("Chargement des sons"))el.textContent=el.dataset.was;delete el.dataset.was}}
+function smpLoading(on){const el=$("nowTxt");if(on){el.dataset.was=el.textContent;el.textContent="Chargement du son…"}else if(el.dataset.was!=null){if(el.textContent.startsWith("Chargement du son"))el.textContent=el.dataset.was;delete el.dataset.was}}
 function smpLoadAll(){if(SMP.all||!SMP.man||!ctx)return;SMP.all=true;
  /* d'abord les sons du morceau ouvert, ensuite le reste : sur une connexion lente, ils ne se disputent pas la bande passante */
  const first=song?smpKeysFor(song.ev):[];Promise.all(first.map(smpLoad)).then(()=>{const rest=Object.keys(SMP.man.notes).filter(k=>!first.includes(k));let i=0;const next=()=>{if(i<rest.length)smpLoad(rest[i++]).then(next)};for(let j=0;j<4;j++)next()})}
@@ -1207,8 +1208,9 @@ function play(){
  if(SMP.on&&!SMP.man&&!SMP.gaveUp){SMP.want=true;if(!SMP.wait){smpLoading(true);SMP.wait=Promise.race([smpManifest(),new Promise(r=>setTimeout(r,8000))]).finally(()=>{SMP.wait=null;if(!SMP.man)SMP.gaveUp=1;if(SMP.want&&!playing)play();else smpLoading(false)})}return}
  if(smpReady()){SMP.want=true;const miss=smpKeysFor(song.ev).filter(k=>!SMP.buf[k]);
   if(miss.length&&!SMP.waited){if(!SMP.wait){smpLoading(true);SMP.wait=smpEnsure(miss,8000).finally(()=>{SMP.wait=null;SMP.waited=1;if(SMP.want&&!playing)play();else smpLoading(false)})}return}
-  SMP.waited=0;smpLoading(false);smpLoadAll()}
- if(song.audio){const S=audSet();if(S&&!(AUD.buf[S.file]&&strReady(S))){if(!AUD.wait){AUD.want=true;const el=$("nowTxt");el.textContent="Chargement de l'enregistrement…";AUD.wait=audPrep(S).catch(()=>{}).finally(()=>{AUD.wait=null;el.textContent="";if(AUD.want&&!playing)play()})}return}}
+  smpLoading(false);smpLoadAll()}
+ if(song.audio){const S=audSet();if(S&&!(AUD.buf[S.file]&&strReady(S))){if(!AUD.wait){AUD.want=true;const el=$("nowTxt");el.textContent="Chargement du son…";AUD.wait=audPrep(S).catch(()=>{if(S.stretch&&!AUD.bad[S.file])STR.ok=false}).finally(()=>{AUD.wait=null;el.textContent="";if(AUD.want&&!playing)play()})}return}}
+ SMP.waited=0;
  AUD.want=false;
  const [ra,rb]=range();if(rb-ra<=0)return;
  let start=(pos>=ra&&pos<rb-1e-3)?pos:ra;
@@ -1777,11 +1779,13 @@ const trkChord=(c,n)=>{const m=c.match(/^([A-G][b#]?)(.*)$/);if(!m)return c;cons
    x.audio = {bpm, offset (s : temps 0 de la tablature dans le fichier), full (avec harmonica), backing (sans), slow:{"75":{full,backing}}}
    Mélodie allumée : on joue la version avec le vrai harmonica (le lecteur se tait) ; éteinte : l'accompagnement seul.
    Autre tempo sans version préparée, ou harmonica dans une autre tonalité que Do : étirement et transposition en direct (STR). Si STR ne marche pas : retour au son du lecteur. */
-const AUD={buf:{},loading:{},src:null};
-function audSet(){const A=song.audio;if(!A)return null;let v=key!==0?null:tempo===100?A:(A.slow||{})[String(tempo)],st=false;
- if(!v){if(STR.ok===false||tempo<50||tempo>150)return null;v=A;st=true}
- if(soloOn&&v.harmo)return{file:v.harmo,full:true,solo:true,k:tempo/100,stretch:st,semi:key};
- const f=melOn&&v.full?v.full:v.backing;return f?{file:f,full:melOn&&!!v.full,k:tempo/100,stretch:st,semi:key}:null}
+const AUD={buf:{},loading:{},src:null,bad:{},err:[]};
+function audSet(){const A=song.audio;if(!A)return null;const ok=f=>f&&!AUD.bad[f];
+ const pick=(v,st)=>{if(soloOn&&ok(v.harmo))return{file:v.harmo,full:true,solo:true,k:tempo/100,stretch:st,semi:key};
+  const f=melOn?(ok(v.full)?v.full:ok(v.backing)?v.backing:null):(ok(v.backing)?v.backing:null);return f?{file:f,full:f===v.full,k:tempo/100,stretch:st,semi:key}:null};
+ const v=key!==0?null:tempo===100?A:(A.slow||{})[String(tempo)];const r=v&&pick(v,false);if(r)return r;
+ /* fichier préparé absent ou illisible : étirement en direct du fichier normal */
+ if(v===A||STR.ok===false||tempo<50||tempo>150)return null;return pick(A,true)}
 /* Étirement en direct (Signalsmith Stretch, MIT, lib/) : change le tempo sans changer la hauteur. */
 const STR={node:null,file:null,ok:null,p:null,g:null};
 function strNode(){if(STR.node)return Promise.resolve(STR.node);if(STR.p)return STR.p;audio();
@@ -1792,7 +1796,7 @@ function strReady(S){return !S.stretch||(STR.node&&STR.file===S.file)}
 function audPrep(S){return audLoad(S.file).then(B=>{if(!S.stretch)return;return strNode().then(n=>{if(STR.file===S.file)return;STR.file=null;
  return n.dropBuffers().then(()=>{const ch=[];for(let c=0;c<B.numberOfChannels;c++)ch.push(B.getChannelData(c).slice());if(ch.length<2)ch.push(ch[0].slice());return n.addBuffers(ch)}).then(()=>{STR.file=S.file})})})}
 function audLoad(f){if(AUD.buf[f])return Promise.resolve(AUD.buf[f]);if(AUD.loading[f])return AUD.loading[f];audio();
- return AUD.loading[f]=fetch("samples/morceaux/"+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ctx.decodeAudioData(a)).then(b=>AUD.buf[f]=b).finally(()=>{delete AUD.loading[f]})}
+ return AUD.loading[f]=fetch("samples/morceaux/"+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ctx.decodeAudioData(a)).then(b=>AUD.buf[f]=b).catch(e=>{AUD.bad[f]=1;AUD.err.push(f+": "+(e&&e.message||e));throw e}).finally(()=>{delete AUD.loading[f]})}
 function audStart(when,start,ra,rb){const S=audSet();if(!S)return;const B=AUD.buf[S.file];if(!B||!strReady(S))return;audStop();
  if(S.stretch){const A=song.audio,sp=60/A.bpm,off=A.offset,n=STR.node,p0=off+start*sp;
   STR.g.gain.value=(A.gain||1)*(S.full?snd.vol*1.4:.4+snd.drums*.85);
@@ -1863,7 +1867,7 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
    Sans clé valide, le lecteur s'ouvre en version découverte (10 premières fiches). */
 /* Mise à jour : GitHub Pages garde la page 10 min en cache ; si une version plus récente est en ligne, on recharge sur une URL neuve. */
-const BUILD="mxm9v23b";
+const BUILD="mxma4ybj";
 (async()=>{try{const v=(await fetch("version.json",{cache:"no-store"}).then(r=>r.json())).v;if(v&&v!==BUILD&&!sessionStorage.getItem("kitV"+v)){sessionStorage.setItem("kitV"+v,"1");location.replace(location.pathname+"?v="+v+location.hash)}}catch(e){}})();
 (async()=>{
 const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
