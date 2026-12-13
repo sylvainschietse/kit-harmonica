@@ -1722,6 +1722,7 @@ function trkStart(when,start,ra,rb){const T=song.track,B=TRK.buf[T.id];if(!B)ret
  g.gain.value=(T.gain||1)*(.4+snd.drums*.85);src.connect(g);g.connect(ctx.destination);
  src.start(Math.max(ctx.currentTime,when),T.offset+(full?start%gb_:start)*sp);TRK.src={src,g}}
 function trkStop(){if(TRK.src){try{TRK.src.src.stop()}catch(e){}TRK.src=null}}
+const trkChord=(c,n)=>{const m=c.match(/^([A-G][b#]?)(.*)$/);if(!m)return c;const i=EN.indexOf(m[1].replace("C#","Db").replace("D#","Eb").replace("G#","Ab").replace("A#","Bb"));return i<0?c:EN[((i+n)%12+12)%12]+m[2]};
 function jamTrk(){const v=$("jamSrc").value;return TRK.list.find(t=>t.id===v)||null}
 function jamSrcUI(){const has=TRK.list.length>0;$("jamSrc").hidden=$("jamSrcL").hidden=!has;if(!has)return;
  const cur=$("jamSrc").value;$("jamSrc").innerHTML=`<option value="">Batterie et basse du lecteur</option>`+TRK.list.map(t=>`<option value="${esc(t.id)}">${esc(t.label)} · ${t.bpm} BPM</option>`).join("");
@@ -1736,8 +1737,10 @@ function jamInfo(){const J=JAMS[$("jamGrid").value],root=+$("jamKey").value;let 
 ["jamKey","jamGrid","jamGrv"].forEach(id=>$(id).onchange=()=>{if(TRK.list.length&&jamTrk())jamSrcSync();else jamInfo()});$("jamSrc").onchange=jamSrcSync;
 $("jamGo").onclick=()=>{const T=TRK.list.length?jamTrk():null;if(T&&!TRK.buf[T.id]){const b=$("jamGo"),l=b.textContent;b.textContent="Chargement de la piste…";b.disabled=true;trkLoad(T).then(()=>{b.textContent=l;b.disabled=false;$("jamGo").onclick()}).catch(()=>{b.textContent=l;b.disabled=false;$("jamInfo").textContent="La piste n'a pas pu être chargée. Vérifie ta connexion et réessaie."});return}
  const J=JAMS[$("jamGrid").value],k=jamInfo(),g=T?"off":$("jamGrv").value,root=+$("jamKey").value,F={n:0,t:"Jam blues",ex:[],nav:[]},rate=T?2**(jamShift(T)/12):1;
- const s={id:"jam",custom:1,jam:1,F,i:0,nn:"00",fiche:"Jam",title:`Jam blues en ${NAMES[root]}${J===JAMS.minor?" mineur":""}`,name:"La grille",txt:`${J.n}, ${T?T.label.toLowerCase():GRV[g].toLowerCase()}. Improvise par-dessus avec un harmonica en ${NAMES[(k+12)%12]} (${J.pos}) : ${PART(J.sc)}.`,ok:"tu retombes sur la tonique au début de chaque grille.",
+ const s={id:"jam",custom:1,jam:1,F,i:0,nn:"00",fiche:"Jam",title:`Jam blues en ${NAMES[root]}${J===JAMS.minor?" mineur":""}`,name:"La grille",txt:`${T?`Piste « ${esc(T.label)} »`:`${J.n}, ${GRV[g].toLowerCase()}`}. Improvise par-dessus avec un harmonica en ${NAMES[(k+12)%12]} (${J.pos}) : ${PART(J.sc)}.`,ok:"tu retombes sur la tonique au début de chaque grille.",
   bpm:T?T.bpm*rate:+$("jamBpm").value||90,bpb:4,pickup:0,unit:1,start:100,key:k,acc:g,swing:T?(T.style==="shuffle"?1:0):g==="shuffle"?1:0,reps:0,chords:J.ch,jamTon:J.ton,data:"",ev:[],total:J.ch.length*4,track:T||undefined,trkRate:rate};
+ /* piste avec sa propre suite d'accords (mesure par mesure), notée en vrais noms d'accords : on la ramène à l'harmonica en Do */
+ if(T&&T.chords&&T.chords.length){const kt=T.ton-J.ton;s.chords=T.chords.map(c=>trkChord(c,-kt));s.total=s.chords.length*4}
  const i=SONGS.findIndex(x=>x.id==="jam");if(i>=0)SONGS[i]=s;else SONGS.push(s);
  if(location.hash==="#jam")fromHash();else location.hash="jam";scrollTo({top:0,behavior:reduce?"auto":"smooth"})};
 jamInfo();
