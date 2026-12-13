@@ -1762,7 +1762,7 @@ $("jamGrv").innerHTML=Object.entries(GRV).map(([k,n])=>`<option value="${k}">${n
    Chaque piste : {id, file, label, style, bpm, ton (note de la tonique, 0 = Do), grid (std|quick|minor), offset (s, 1er temps de la grille), grids (grilles de 12 mesures bouclées)}.
    La piste boucle sur des grilles entières, calée sur l'horloge du lecteur. Transposition de ±2 demi-tons au plus (le tempo suit). */
 const TRK={list:[],buf:{},src:null,loading:{}};
-fetch("samples/jam/pistes.json").then(r=>r.ok?r.json():[]).then(l=>{TRK.list=Array.isArray(l)?l:[];jamSrcUI()}).catch(()=>{});
+fetch("samples/jam/pistes.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(l=>{TRK.list=Array.isArray(l)?l:[];jamSrcUI()}).catch(()=>{});
 function trkLoad(t){if(TRK.buf[t.id])return Promise.resolve(TRK.buf[t.id]);if(TRK.loading[t.id])return TRK.loading[t.id];audio();
  return TRK.loading[t.id]=fetch("samples/jam/"+t.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ctx.decodeAudioData(a)).then(b=>TRK.buf[t.id]=b).finally(()=>{delete TRK.loading[t.id]})}
 function trkStart(when,start,ra,rb){const T=song.track,B=TRK.buf[T.id];if(!B)return;trkStop();
@@ -1863,7 +1863,7 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
    Sans clé valide, le lecteur s'ouvre en version découverte (10 premières fiches). */
 /* Mise à jour : GitHub Pages garde la page 10 min en cache ; si une version plus récente est en ligne, on recharge sur une URL neuve. */
-const BUILD="mxm9tnuc";
+const BUILD="mxm9v23b";
 (async()=>{try{const v=(await fetch("version.json",{cache:"no-store"}).then(r=>r.json())).v;if(v&&v!==BUILD&&!sessionStorage.getItem("kitV"+v)){sessionStorage.setItem("kitV"+v,"1");location.replace(location.pathname+"?v="+v+location.hash)}}catch(e){}})();
 (async()=>{
 const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
