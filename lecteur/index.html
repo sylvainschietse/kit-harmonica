@@ -617,7 +617,7 @@ FICHES.forEach(F=>F.ex.forEach((x,i)=>{
  if(x.chords)s.chords=x.chords.map(c=>FR2EN[c]??c);
  try{Object.assign(s,parse(s.data,s.unit))}catch(err){console.error(s.id,err);Object.assign(s,{ev:[],total:0})}
  if(x.lyr)applyLyr(s,x.lyr);
- if(s.chords)s.total=Math.max(s.total,s.pickup+s.chords.length*s.bpb);
+ if(s.chords)s.total=Math.max(s.total,s.pickup+s.chords.length*s.bpb);s.total=Math.round(s.total*1000)/1000;
  s.txt=PART(s.txt);s.ok=PART(s.ok);s.label=(F.rep||/^Niveau /.test(x.name)?"":`${i+1}. `)+x.name;
  if(x.tabV){s.easy={ev:s.ev,total:s.total};try{const v=parse(x.tabV,s.unit);if(s.chords)v.total=Math.max(v.total,s.pickup+s.chords.length*s.bpb);s.hard=v}catch(err){console.error(s.id,err)}}
  SONGS.push(s);
@@ -1403,7 +1403,7 @@ $("moreBtn").onclick=()=>{const m=$("more"),o=m.hidden;m.hidden=!o;$("moreBtn").
 $("jamMBtn").onclick=()=>setJam(!jamOn);
 /* ---------- Éditeur de tablature : corrections gardées sur l'appareil, puis envoyées ---------- */
 const EDITS=store.get("harpEdits")||{};
-function tabApply(S,txt){const r=parse(txt,S.unit);S.data=txt;S.ev=r.ev;S.total=r.total;if(S.chords)S.total=Math.max(S.total,S.pickup+S.chords.length*S.bpb);delete S.easy;delete S.hard}
+function tabApply(S,txt){const r=parse(txt,S.unit);S.data=txt;S.ev=r.ev;S.total=r.total;if(S.chords)S.total=Math.max(S.total,S.pickup+S.chords.length*S.bpb);S.total=Math.round(S.total*1000)/1000;delete S.easy;delete S.hard}
 for(const id in EDITS){const S=SONGS.find(x=>x.id===id);if(!S)continue;S.orig=S.orig??S.data;try{tabApply(S,EDITS[id].tab)}catch(e){console.error("correction",id,e)}}
 function edMsg(t,err){const m=$("editMsg");m.textContent=t;m.classList.toggle("err",!!err)}
 let edOn=false,edSel=-1,edHist=[];
@@ -2005,7 +2005,7 @@ drawMap();drawHarp();buildSound();fromHash();smpManifest();
 /* Accès au lecteur complet : la clé de licence reçue avec l'achat Payhip est vérifiée à chaque ouverture.
    Sans clé valide, le lecteur s'ouvre en version découverte (10 premières fiches). */
 /* Mise à jour : GitHub Pages garde la page 10 min en cache ; si une version plus récente est en ligne, on recharge sur une URL neuve. */
-const BUILD="mxmdwxkf";
+const BUILD="mxndnh6o";
 (async()=>{try{const v=(await fetch("version.json",{cache:"no-store"}).then(r=>r.json())).v;if(v&&v!==BUILD&&!sessionStorage.getItem("kitV"+v)){sessionStorage.setItem("kitV"+v,"1");location.replace(location.pathname+"?v="+v+location.hash)}}catch(e){}})();
 (async()=>{
 const API="https://kit-verif.sylvain-schietse.workers.dev/", BUY="https://payhip.com/b/T8cvy", LS="kitHarmonicaCle";
